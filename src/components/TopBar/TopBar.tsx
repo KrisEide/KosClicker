@@ -1,5 +1,9 @@
+import { GAME_BALANCE } from "../../data/gameBalance";
+import type { EventId } from "../../game/eventDirector";
 import { formatKos } from "../../utils/formatKos";
 import "./TopBar.css";
+
+const debugEventIds = Object.keys(GAME_BALANCE.events) as EventId[];
 
 type TopBarProps = {
   kos: number;
@@ -8,6 +12,9 @@ type TopBarProps = {
   onDebugAddKos: () => void;
   onDebugAutoClickBurst: () => void;
   onDebugSpawnWaffle: () => void;
+  isDebugEventActive: boolean;
+  onDebugStartEvent: (eventId: EventId) => void;
+  onDebugStopEvent: () => void;
   kosPerSecondStatus: "normal" | "positive" | "negative";
   kosPerSecondStatusIcon?: string;
   kosPerSecondStatusIconSrc?: string;
@@ -22,6 +29,9 @@ export function TopBar({
   onDebugAddKos,
   onDebugAutoClickBurst,
   onDebugSpawnWaffle,
+  isDebugEventActive,
+  onDebugStartEvent,
+  onDebugStopEvent,
 }: TopBarProps) {
   return (
     <header className="top-bar">
@@ -54,30 +64,60 @@ export function TopBar({
           >
             Spawn vaffel
           </button>
+
+          <select
+            className="debug-event-select"
+            aria-label="Start hendelse"
+            value=""
+            onChange={(event) => {
+              const eventId = event.currentTarget.value as EventId;
+              onDebugStartEvent(eventId);
+            }}
+          >
+            <option value="" disabled>Start hendelse …</option>
+            {debugEventIds.map((eventId) => (
+              <option key={eventId} value={eventId}>
+                {GAME_BALANCE.events[eventId].title}
+              </option>
+            ))}
+          </select>
+
+          {isDebugEventActive && (
+            <button
+              className="debug-kos-button debug-stop-event"
+              type="button"
+              onClick={onDebugStopEvent}
+            >
+              Stopp hendelse
+            </button>
+          )}
         </div>
       )}
 
-      <p>
-        Kos: <span className="kos-value">{formatKos(kos)}</span>
-      </p>
+      <div className="top-bar__stats">
+        <p>
+          <span>Kos<span className="top-bar__colon">:</span></span>{" "}
+          <span className="kos-value">{formatKos(kos)}</span>
+        </p>
 
-      <p className={`kos-per-second kos-per-second--${kosPerSecondStatus}`}>
-        Kos/sek:{" "}
-        <span className="kos-per-second__value">{kosPerSecond.toFixed(1)}</span>
-        {(kosPerSecondStatusIconSrc || kosPerSecondStatusIcon) && (
-          <span className="kos-per-second__event-icon" aria-hidden="true">
-            {kosPerSecondStatusIconSrc ? (
-              <img
-                className="kos-per-second__event-icon-image"
-                src={kosPerSecondStatusIconSrc}
-                alt=""
-              />
-            ) : (
-              kosPerSecondStatusIcon
-            )}
-          </span>
-        )}
-      </p>
+        <p className={`kos-per-second kos-per-second--${kosPerSecondStatus}`}>
+          <span>Kos/sek<span className="top-bar__colon">:</span></span>{" "}
+          <span className="kos-per-second__value">{kosPerSecond.toFixed(1)}</span>
+          {(kosPerSecondStatusIconSrc || kosPerSecondStatusIcon) && (
+            <span className="kos-per-second__event-icon" aria-hidden="true">
+              {kosPerSecondStatusIconSrc ? (
+                <img
+                  className="kos-per-second__event-icon-image"
+                  src={kosPerSecondStatusIconSrc}
+                  alt=""
+                />
+              ) : (
+                kosPerSecondStatusIcon
+              )}
+            </span>
+          )}
+        </p>
+      </div>
     </header>
   );
 }

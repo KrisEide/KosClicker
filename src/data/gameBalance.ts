@@ -116,7 +116,7 @@ export const GAME_BALANCE = {
       randomWeight: 18,
       requiredPermanentUpgradeId: "largeFireplace",
       durationSeconds: 30,
-      effectText: "+10% Kos/sek",
+      effectText: "+0% Kos/sek",
       effects: {
         kosPerSecondBonus: 0,
         kosPerSecondBonusByUpgradeLevel: {
@@ -234,7 +234,7 @@ export const GAME_BALANCE = {
       iconSrc: turgåerIcon,
       type: "negative",
       randomWeight: 12,
-      durationSeconds: 30,
+      durationSeconds: 35,
       effectText: "-1000 Kos, -70% Kos/sek",
       flavorText:
         "Noen har bestemt at den raskeste veien til stien går rett over tomta di.",

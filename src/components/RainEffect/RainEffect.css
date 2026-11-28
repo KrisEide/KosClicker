@@ -1,0 +1,94 @@
+.rain-effect {
+  --rain-fade-out: 2s;
+  --rain-fine-color: rgba(86, 128, 151, 0.38);
+  --rain-near-color: rgba(86, 128, 151, 0.54);
+
+  position: absolute;
+  /* Extend behind the top bar by its height, accounting for the game area's scale. */
+  inset: calc(-96px / var(--game-scale, 1)) 0 0;
+  /* Painted after the cabin and below the interface's positioned panels. */
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--rain-fade-out) ease-out,
+    visibility 0s linear var(--rain-fade-out);
+}
+
+.rain-effect--active {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 1s ease-in-out,
+    visibility 0s;
+}
+
+.game--night .rain-effect {
+  --rain-fine-color: rgba(170, 203, 221, 0.42);
+  --rain-near-color: rgba(190, 219, 233, 0.58);
+}
+
+.rain-effect::before,
+.rain-effect::after {
+  content: "";
+  position: absolute;
+  /* Leave room around the edges for the tilt and the full distance of one loop. */
+  inset: calc(-1 * (var(--rain-tile-height) + 10vw)) -25vmax;
+  background-image:
+    radial-gradient(ellipse 1px var(--rain-streak-length) at 31% 23%, var(--rain-color), transparent),
+    radial-gradient(ellipse 0.8px calc(var(--rain-streak-length) * 0.7) at 72% 48%, var(--rain-color), transparent),
+    radial-gradient(ellipse 1.1px calc(var(--rain-streak-length) * 0.85) at 53% 84%, var(--rain-color), transparent);
+  animation: rain-fall var(--rain-fall-duration) linear infinite;
+}
+
+.rain-effect::before {
+  --rain-tile-height: 186px;
+  --rain-streak-length: 11px;
+  --rain-color: var(--rain-fine-color);
+  --rain-fall-duration: 0.9s;
+
+  background-size:
+    149px var(--rain-tile-height),
+    203px var(--rain-tile-height),
+    251px var(--rain-tile-height);
+}
+
+.rain-effect::after {
+  --rain-tile-height: 242px;
+  --rain-streak-length: 21px;
+  --rain-color: var(--rain-near-color);
+  --rain-fall-duration: 0.65s;
+
+  background-size:
+    227px var(--rain-tile-height),
+    283px var(--rain-tile-height),
+    337px var(--rain-tile-height);
+  background-position: 47px 8px, 101px 35px, 11px -32px;
+}
+
+@keyframes rain-fall {
+  from {
+    transform: rotate(10deg) translateY(calc(-1 * var(--rain-tile-height)));
+  }
+
+  to {
+    transform: rotate(10deg) translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .rain-effect {
+    position: fixed;
+    inset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rain-effect::before,
+  .rain-effect::after {
+    animation: none;
+    transform: rotate(10deg);
+  }
+}

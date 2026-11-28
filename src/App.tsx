@@ -8,7 +8,10 @@ import {
 import { CabinArea } from "./components/CabinArea/CabinArea";
 import { CabinTraits } from "./components/CabinTraits/CabinTraits";
 import { EventCard } from "./components/EventCard/EventCard";
+import { HikerTrails } from "./components/HikerTrails/HikerTrails";
 import { MooseEventVisitor } from "./components/MooseEventVisitor/MooseEventVisitor";
+import { NeighborSpeech } from "./components/NeighborSpeech/NeighborSpeech";
+import { RainEffect } from "./components/RainEffect/RainEffect";
 import { TopBar } from "./components/TopBar/TopBar";
 import { UpgradesPanel } from "./components/UpgradesPanel/UpgradesPanel";
 import { startingUpgrades } from "./data/upgrades";
@@ -49,6 +52,14 @@ type ActiveWaffle = {
 type KosState = {
   current: number;
   highestReached: number;
+};
+
+type DebugEvent = {
+  id: EventId;
+  runNumber: number;
+  durationSeconds: number;
+  timeRemaining: number;
+  neighborVisitNumber: number;
 };
 
 const WARM_CABIN_FIREPLACE_LEVEL = GAME_BALANCE.warmCabinFireplaceLevel;
@@ -170,6 +181,20 @@ function App() {
   const [pendingPriorityEventId, setPendingPriorityEventId] =
     useState<EventId | null>(null);
 
+  const [neighborVisit, setNeighborVisit] = useState<{
+    number: number;
+    durationSeconds: number;
+  } | null>(null);
+
+  const [debugEvent, setDebugEvent] = useState<DebugEvent | null>(null);
+  const debugEventCountsRef = useRef({ runs: 0, neighborVisits: 0 });
+  const isDebugEventActive = debugEvent !== null;
+  const visibleEventId = debugEvent?.id ?? activeEventId;
+  const visibleEventTimeRemaining = debugEvent?.timeRemaining ?? eventTimeRemaining;
+  const visibleNeighborVisit = debugEvent
+    ? { number: debugEvent.neighborVisitNumber, durationSeconds: debugEvent.durationSeconds }
+    : neighborVisit;
+
   function getUpgradeLevel(upgradeId: string) {
     return upgrades.find((upgrade) => upgrade.id === upgradeId)?.level ?? 0;
   }
@@ -220,6 +245,10 @@ function App() {
 
   function getEventEffectText(eventConfig: typeof activeEventConfig) {
     if (!eventConfig) return "";
+
+    if (visibleEventId === "rain") {
+      return `+${Math.round(eventKosPerSecondBonus * 100)}% Kos/sek`;
+    }
 
     if ("effectTextOverrides" in eventConfig) {
       const matchingOverride = eventConfig.effectTextOverrides.find(
@@ -338,12 +367,12 @@ function App() {
 
   const baseKosPerSecond = fireplaceKosPerSecond + candleKosPerSecond;
 
-  const activeEventConfig = activeEventId
-    ? GAME_BALANCE.events[activeEventId]
+  const activeEventConfig = visibleEventId
+    ? GAME_BALANCE.events[visibleEventId]
     : null;
 
   const storeWindowsRainBonus =
-    activeEventId === "rain" && isPermanentUpgradeOwned("storeWindows")
+    visibleEventId === "rain" && isPermanentUpgradeOwned("storeWindows")
       ? GAME_BALANCE.permanentUpgrades.storeWindows
           .rainKosPerSecondBonusIncrease
       : 0;
@@ -735,11 +764,33 @@ function App() {
     }
   }
 
-  function startEvent(eventId: EventId) {
+  function startEvent(eventId: EventId, source: "game" | "debug" = "game") {
     const eventConfig = GAME_BALANCE.events[eventId];
+    const durationSeconds = getEventDurationSeconds(eventConfig);
 
-    setActiveEventId(eventId);
-    setEventTimeRemaining(getEventDurationSeconds(eventConfig));
+    if (source === "debug") {
+      const counts = debugEventCountsRef.current;
+      counts.runs += 1;
+      if (eventId === "neighborSmallTalk") counts.neighborVisits += 1;
+
+      setDebugEvent({
+        id: eventId,
+        runNumber: counts.runs,
+        durationSeconds,
+        timeRemaining: durationSeconds,
+        neighborVisitNumber: counts.neighborVisits,
+      });
+    } else {
+      setActiveEventId(eventId);
+      setEventTimeRemaining(durationSeconds);
+
+      if (eventId === "neighborSmallTalk") {
+        setNeighborVisit((previousVisit) => ({
+          number: (previousVisit?.number ?? 0) + 1,
+          durationSeconds,
+        }));
+      }
+    }
 
     const directKosChange =
       "directKosChange" in eventConfig.effects
@@ -755,18 +806,20 @@ function App() {
   // -------------  useEffects.  --------------
   //-------------------------------------------
 
+  const isEventPlaying = visibleEventId !== null;
+
   useEffect(() => {
     if (introEventStep !== "done") return;
-    if (activeEventId) return;
+    if (isEventPlaying) return;
     if (activeWaffle || waffleBonusTimeRemaining > 0) return;
     if (!pendingPriorityEventId) return;
 
     startEvent(pendingPriorityEventId);
     setPendingPriorityEventId(null);
   }, [
-    activeEventId,
     activeWaffle,
     introEventStep,
+    isEventPlaying,
     pendingPriorityEventId,
     waffleBonusTimeRemaining,
   ]);
@@ -836,7 +889,7 @@ function App() {
 
   useEffect(() => {
     if (introEventStep !== "waitingForFirstRain") return;
-    if (activeEventId) return;
+    if (isEventPlaying) return;
 
     const firstRainTimer = setTimeout(() => {
       startEvent("rain");
@@ -844,7 +897,7 @@ function App() {
     }, GAME_BALANCE.events.rain.firstStartDelayAfterDaySeconds * 1000);
 
     return () => clearTimeout(firstRainTimer);
-  }, [introEventStep, activeEventId]);
+  }, [introEventStep, isEventPlaying]);
 
   // ---------------- HYTTEHJELPER. Start
 
@@ -971,7 +1024,21 @@ function App() {
   // -------------------- RANDOM VAFFEL TIMER. End
 
   useEffect(() => {
-    if (!activeEventId) return;
+    if (!debugEvent) return;
+
+    const countdownTimer = setTimeout(() => {
+      setDebugEvent((current) => {
+        if (current !== debugEvent) return current;
+        if (current.timeRemaining <= 1) return null;
+        return { ...current, timeRemaining: current.timeRemaining - 1 };
+      });
+    }, 1000);
+
+    return () => clearTimeout(countdownTimer);
+  }, [debugEvent]);
+
+  useEffect(() => {
+    if (!activeEventId || isDebugEventActive) return;
 
     if (eventTimeRemaining <= 0) {
       const completedEventId = activeEventId;
@@ -1014,7 +1081,7 @@ function App() {
     }, 1000);
 
     return () => clearTimeout(countdownTimer);
-  }, [activeEventId, eventTimeRemaining]);
+  }, [activeEventId, eventTimeRemaining, isDebugEventActive]);
 
   // Delay for å unlocke nye upgrades
   useEffect(() => {
@@ -1063,7 +1130,7 @@ function App() {
   useEffect(() => {
     if (introEventStep !== "waitingForNeighbor") return;
     if (!hasWaffleIronAppeared) return;
-    if (activeEventId) return;
+    if (isEventPlaying) return;
 
     const neighborIntroTimer = setTimeout(() => {
       startEvent("neighborSmallTalk");
@@ -1071,11 +1138,11 @@ function App() {
     }, GAME_BALANCE.events.neighborSmallTalk.firstStartDelayAfterWaffleIronAppearsSeconds * 1000);
 
     return () => clearTimeout(neighborIntroTimer);
-  }, [activeEventId, hasWaffleIronAppeared, introEventStep]);
+  }, [hasWaffleIronAppeared, introEventStep, isEventPlaying]);
 
   useEffect(() => {
     if (introEventStep !== "quietAfterNeighbor") return;
-    if (activeEventId) return;
+    if (isEventPlaying) return;
 
     const nightTimer = setTimeout(() => {
       setTimeOfDay("night");
@@ -1083,12 +1150,12 @@ function App() {
     }, GAME_BALANCE.introSequence.nightDelayAfterNeighborSeconds * 1000);
 
     return () => clearTimeout(nightTimer);
-  }, [activeEventId, introEventStep]);
+  }, [introEventStep, isEventPlaying]);
 
   useEffect(() => {
     if (introEventStep !== "waitingForMooseNight") return;
     if (timeOfDay !== "night") return;
-    if (activeEventId) return;
+    if (isEventPlaying) return;
 
     const mooseIntroTimer = setTimeout(() => {
       startEvent("moose");
@@ -1096,11 +1163,11 @@ function App() {
     }, GAME_BALANCE.introSequence.mooseStartDelayAfterNightSeconds * 1000);
 
     return () => clearTimeout(mooseIntroTimer);
-  }, [activeEventId, introEventStep, timeOfDay]);
+  }, [introEventStep, isEventPlaying, timeOfDay]);
 
   useEffect(() => {
     if (introEventStep !== "quietAfterMoose") return;
-    if (activeEventId) return;
+    if (isEventPlaying) return;
 
     const finishIntroTimer = setTimeout(() => {
       setIntroEventStep("done");
@@ -1108,7 +1175,7 @@ function App() {
     }, GAME_BALANCE.introSequence.normalEventsDelayAfterMooseSeconds * 1000);
 
     return () => clearTimeout(finishIntroTimer);
-  }, [activeEventId, introEventStep]);
+  }, [introEventStep, isEventPlaying]);
 
   const activeEvent = activeEventConfig
     ? {
@@ -1124,8 +1191,8 @@ function App() {
           "flavorText" in activeEventConfig
             ? activeEventConfig.flavorText
             : undefined,
-        timeRemaining: eventTimeRemaining,
-        duration: getEventDurationSeconds(activeEventConfig),
+        timeRemaining: visibleEventTimeRemaining,
+        duration: debugEvent?.durationSeconds ?? getEventDurationSeconds(activeEventConfig),
         theme: activeEventConfig.theme,
       }
     : null;
@@ -1162,7 +1229,7 @@ function App() {
 
   useEffect(() => {
     if (!isRandomEventsUnlocked) return;
-    if (activeEventId) return;
+    if (isEventPlaying) return;
     if (activeWaffle || waffleBonusTimeRemaining > 0) return;
     if (pendingPriorityEventId) return;
 
@@ -1191,7 +1258,7 @@ function App() {
     return () => clearTimeout(randomEventTimer);
   }, [
     isRandomEventsUnlocked,
-    activeEventId,
+    isEventPlaying,
     activeWaffle,
     pendingPriorityEventId,
     lastEventId,
@@ -1223,10 +1290,14 @@ function App() {
         onDebugAddKos={handleDebugAddKos}
         onDebugAutoClickBurst={handleDebugAutoClickBurst}
         onDebugSpawnWaffle={handleDebugSpawnWaffle}
+        isDebugEventActive={isDebugEventActive}
+        onDebugStartEvent={(eventId) => startEvent(eventId, "debug")}
+        onDebugStopEvent={() => setDebugEvent(null)}
       />
 
-      {activeEventId === "moose" && (
+      {visibleEventId === "moose" && (
         <MooseEventVisitor
+          key={debugEvent?.runNumber ?? "game"}
           durationSeconds={
             activeEvent?.duration ?? GAME_BALANCE.events.moose.durationSeconds
           }
@@ -1252,12 +1323,30 @@ function App() {
             activeWaffle={activeWaffle}
             onWaffleClick={handleWaffleClick}
             isWaffleHelperFrenzyActive={isWaffleHelperFrenzyActive}
-          />
+          >
+            {visibleEventId === "hikers" && (
+              <HikerTrails key={debugEvent?.runNumber ?? "game"} />
+            )}
+          </CabinArea>
 
           <CabinTraits permanentUpgrades={permanentUpgrades} />
 
-          <EventCard isCabinCold={isCabinCold} activeEvent={activeEvent} />
+          <EventCard
+            isCabinCold={isCabinCold && !isDebugEventActive}
+            activeEvent={activeEvent}
+          >
+            {visibleEventId === "neighborSmallTalk" && visibleNeighborVisit && (
+              <NeighborSpeech
+                key={debugEvent?.runNumber ?? "game"}
+                visitNumber={visibleNeighborVisit.number}
+                durationSeconds={visibleNeighborVisit.durationSeconds}
+                timeRemaining={visibleEventTimeRemaining}
+              />
+            )}
+          </EventCard>
         </section>
+
+        <RainEffect isActive={visibleEventId === "rain"} />
 
         <UpgradesPanel
           upgrades={visibleUpgradesForDisplay}

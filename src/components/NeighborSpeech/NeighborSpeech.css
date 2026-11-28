@@ -1,0 +1,71 @@
+.neighbor-speech {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+
+  width: max-content;
+  max-width: min(22rem, 100%);
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid #bcaa87;
+  border-radius: 16px;
+  background: #fff8e6;
+  box-shadow: 0 6px 18px rgba(32, 26, 17, 0.22);
+
+  color: #382e24;
+  font-size: clamp(1rem, 1.1vw, 1.1rem);
+  font-weight: 600;
+  line-height: 1.4;
+
+  pointer-events: none;
+  animation: neighbor-speech-enter ease-in-out both;
+}
+
+.neighbor-speech::before {
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  transform: translateY(-50%) rotate(45deg);
+  border-left: inherit;
+  border-bottom: inherit;
+  background: inherit;
+  content: "";
+}
+
+@keyframes neighbor-speech-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(-100% - 50vw));
+  }
+
+  8%,
+  89% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neighbor-speech {
+    animation-name: neighbor-speech-fade;
+  }
+}
+
+@keyframes neighbor-speech-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  8%,
+  89% {
+    opacity: 1;
+  }
+}

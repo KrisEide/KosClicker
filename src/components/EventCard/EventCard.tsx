@@ -1,5 +1,5 @@
 import "./EventCard.css";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import kaldtIcon from "../../assets/icons/kaldt.png";
 
@@ -33,9 +33,10 @@ type ActiveEvent = {
 type EventCardProps = {
   isCabinCold: boolean;
   activeEvent: ActiveEvent | null;
+  children?: ReactNode;
 };
 
-export function EventCard({ isCabinCold, activeEvent }: EventCardProps) {
+export function EventCard({ isCabinCold, activeEvent, children }: EventCardProps) {
   if (isCabinCold) {
     return (
       <section className="event-card event-card--cold">
@@ -84,9 +85,12 @@ export function EventCard({ isCabinCold, activeEvent }: EventCardProps) {
 
   return (
     <section
-      className={`event-card event-card--${activeEvent.type}`}
+      className={`event-card event-card--${activeEvent.type}${
+        children ? " event-card--with-overlay" : ""
+      }`}
       style={eventThemeStyle}
     >
+      {children}
       <div className="event-label">Hyttestatus</div>
 
       <div className="event-main">

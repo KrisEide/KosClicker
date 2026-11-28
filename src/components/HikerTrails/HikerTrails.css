@@ -1,0 +1,73 @@
+.hiker-trails {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: hiker-trails-fade 3s ease-out both;
+}
+
+.hiker-trail {
+  color: rgba(70, 51, 32, 0.68);
+  font-size: clamp(8px, 1.15vw, 13px);
+}
+
+.hiker-trail--following {
+  color: rgba(96, 65, 38, 0.6);
+  font-size: clamp(7px, 1vw, 11px);
+}
+
+.hiker-footprint {
+  position: absolute;
+  width: 0.66em;
+  height: 1em;
+  translate: -50% -50%;
+  animation: hiker-footprint-mark 7.2s linear both;
+}
+
+.hiker-footprint::before,
+.hiker-footprint::after {
+  position: absolute;
+  content: "";
+}
+
+.hiker-footprint::before {
+  inset: 0 0 36%;
+  border-radius: 56% 35% 27% 38%;
+  background: repeating-linear-gradient(
+    0deg,
+    currentColor 0 0.15em,
+    rgba(77, 54, 33, 0.25) 0.15em 0.21em
+  );
+}
+
+.hiker-footprint--right::before {
+  border-radius: 35% 56% 38% 27%;
+}
+
+.hiker-footprint::after {
+  inset: 73% 13% 0;
+  border-radius: 22% 23% 34% 34%;
+  background: currentColor;
+}
+
+@keyframes hiker-footprint-mark {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  3%,
+  58% {
+    opacity: 1;
+  }
+}
+
+@keyframes hiker-trails-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

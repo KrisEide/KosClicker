@@ -64,3 +64,14 @@
     0 1px 0 rgba(0, 0, 0, 0.35),
     0 0 8px rgba(255, 214, 140, 0.08);
 }
+
+@media (max-width: 900px) {
+  .cabin-traits {
+    margin-top: 0;
+    padding: 0;
+  }
+
+  .cabin-traits h2 {
+    font-size: 1rem;
+  }
+}

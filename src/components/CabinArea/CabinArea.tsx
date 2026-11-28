@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import cabinImage from "../../assets/Cabin-summer.png";
 import pointerIcon from "../../assets/pointer.png";
 import waffleIcon from "../../assets/icons/vaffel.png";
@@ -26,6 +26,7 @@ type CabinAreaProps = {
   } | null;
   onWaffleClick: () => void;
   isWaffleHelperFrenzyActive: boolean;
+  children?: ReactNode;
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -39,6 +40,7 @@ export function CabinArea({
   activeWaffle,
   onWaffleClick,
   isWaffleHelperFrenzyActive,
+  children,
 }: CabinAreaProps) {
   const [floatingKos, setFloatingKos] = useState<FloatingKos[]>([]);
 
@@ -73,6 +75,7 @@ export function CabinArea({
     <section className="cabin-area">
       <div className="cabin-click-zone">
         <img src={cabinImage} alt="Cozy cabin" className="cabin-image" />
+        {children}
 
         <button
           className="cabin-hotspot"

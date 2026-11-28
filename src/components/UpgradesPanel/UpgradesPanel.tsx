@@ -26,6 +26,33 @@ type UpgradesPanelProps = {
   onBuyPermanentUpgrade: (upgradeId: string) => void;
 };
 
+type UpgradeDetailsProps = {
+  name: string;
+  effectText: string;
+  detailText?: string;
+  flavorText?: string;
+};
+
+function UpgradeDetails({
+  name,
+  effectText,
+  detailText,
+  flavorText,
+}: UpgradeDetailsProps) {
+  return (
+    <details className="upgrade-details">
+      <summary aria-label={`Vis effekt for ${name}`}>
+        <span aria-hidden="true">i</span>
+      </summary>
+      <div className="upgrade-details__body">
+        <p>{effectText}</p>
+        {detailText && <p>{detailText}</p>}
+        {flavorText && <p>“{flavorText}”</p>}
+      </div>
+    </details>
+  );
+}
+
 export function UpgradesPanel({
   upgrades,
   kos,
@@ -97,53 +124,59 @@ export function UpgradesPanel({
             const isDisabled = isMaxLevel || !canAfford;
 
             return (
-              <button
-                key={upgrade.id}
-                className={
-                  upgrade.unlockStage === "afterCabinWarm"
-                    ? "upgrade-row upgrade-row--new"
-                    : "upgrade-row"
-                }
-                type="button"
-                title={upgrade.effectText}
-                disabled={isDisabled}
-                onClick={() => onBuyUpgrade(upgrade.id)}
-              >
-                <span className="upgrade-icon">
-                  {upgrade.iconSrc ? (
-                    <img
-                      className="upgrade-icon__image"
-                      src={upgrade.iconSrc}
-                      alt=""
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    upgrade.icon
-                  )}
-                </span>
-
-                <span className="upgrade-info">
-                  <span className="upgrade-name">{upgrade.name}</span>
-                  <span className="upgrade-cost">
-                    {isMaxLevel
-                      ? "Maks nivå"
-                      : `${formatKos(upgrade.nextCost)} Kos`}
+              <div className="shop-entry" key={upgrade.id}>
+                <button
+                  className={
+                    upgrade.unlockStage === "afterCabinWarm"
+                      ? "upgrade-row upgrade-row--new"
+                      : "upgrade-row"
+                  }
+                  type="button"
+                  title={upgrade.effectText}
+                  disabled={isDisabled}
+                  onClick={() => onBuyUpgrade(upgrade.id)}
+                >
+                  <span className="upgrade-icon">
+                    {upgrade.iconSrc ? (
+                      <img
+                        className="upgrade-icon__image"
+                        src={upgrade.iconSrc}
+                        alt=""
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      upgrade.icon
+                    )}
                   </span>
-                </span>
 
-                <span className="upgrade-level">Lv. {upgrade.level}</span>
-                <span className="upgrade-tooltip">
-                  <span className="upgrade-tooltip__label">Ved kjøp</span>
-                  <span className="upgrade-tooltip__effect">
-                    {upgrade.effectText}
-                  </span>
-                  {upgrade.tooltipDetailText && (
-                    <span className="upgrade-tooltip__detail">
-                      {upgrade.tooltipDetailText}
+                  <span className="upgrade-info">
+                    <span className="upgrade-name">{upgrade.name}</span>
+                    <span className="upgrade-cost">
+                      {isMaxLevel
+                        ? "Maks nivå"
+                        : `${formatKos(upgrade.nextCost)} Kos`}
                     </span>
-                  )}
-                </span>
-              </button>
+                  </span>
+
+                  <span className="upgrade-level">Lv. {upgrade.level}</span>
+                  <span className="upgrade-tooltip">
+                    <span className="upgrade-tooltip__label">Ved kjøp</span>
+                    <span className="upgrade-tooltip__effect">
+                      {upgrade.effectText}
+                    </span>
+                    {upgrade.tooltipDetailText && (
+                      <span className="upgrade-tooltip__detail">
+                        {upgrade.tooltipDetailText}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <UpgradeDetails
+                  name={upgrade.name}
+                  effectText={upgrade.effectText}
+                  detailText={upgrade.tooltipDetailText}
+                />
+              </div>
             );
           })}
         </div>
@@ -176,62 +209,68 @@ export function UpgradesPanel({
                 const canAfford = kos >= upgrade.cost;
 
                 return (
-                  <button
-                    key={upgrade.id}
-                    className="permanent-card"
-                    type="button"
-                    onClick={() => onBuyPermanentUpgrade(upgrade.id)}
-                    onPointerEnter={() => setHoveredPermanentUpgrade(upgrade)}
-                    onPointerLeave={() => setHoveredPermanentUpgrade(null)}
-                    onFocus={() => setHoveredPermanentUpgrade(upgrade)}
-                    onBlur={() => setHoveredPermanentUpgrade(null)}
-                    disabled={!canAfford}
-                    aria-label={`${upgrade.name}. ${upgrade.effectText} ${formatKos(
-                      upgrade.cost,
-                    )} Kos`}
-                  >
-                    <span className="permanent-icon">
-                      {upgrade.iconSrc ? (
-                        <img
-                          className="permanent-icon__image"
-                          src={upgrade.iconSrc}
-                          alt=""
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        upgrade.icon
-                      )}
-                    </span>
-
-                    <span className="permanent-info">
-                      <span className="permanent-name-line">
-                        <span className="permanent-name">{upgrade.name}</span>
-                        {newPermanentUpgradeIds.includes(upgrade.id) && (
-                          <span className="permanent-new-badge">NY!</span>
+                  <div className="shop-entry" key={upgrade.id}>
+                    <button
+                      className="permanent-card"
+                      type="button"
+                      onClick={() => onBuyPermanentUpgrade(upgrade.id)}
+                      onPointerEnter={() => setHoveredPermanentUpgrade(upgrade)}
+                      onPointerLeave={() => setHoveredPermanentUpgrade(null)}
+                      onFocus={() => setHoveredPermanentUpgrade(upgrade)}
+                      onBlur={() => setHoveredPermanentUpgrade(null)}
+                      disabled={!canAfford}
+                      aria-label={`${upgrade.name}. ${upgrade.effectText} ${formatKos(
+                        upgrade.cost,
+                      )} Kos`}
+                    >
+                      <span className="permanent-icon">
+                        {upgrade.iconSrc ? (
+                          <img
+                            className="permanent-icon__image"
+                            src={upgrade.iconSrc}
+                            alt=""
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          upgrade.icon
                         )}
                       </span>
-                      <span className="permanent-description">
-                        {PERMANENT_UPGRADE_SUMMARIES[upgrade.id] ??
-                          "Se full effekt"}
-                      </span>
-                    </span>
 
-                    <span
-                      className={`permanent-cost ${
-                        canAfford ? "" : "permanent-cost--locked"
-                      }`}
-                    >
-                      {!canAfford && (
-                        <span
-                          className="permanent-cost__lock"
-                          aria-hidden="true"
-                        >
-                          🔒
+                      <span className="permanent-info">
+                        <span className="permanent-name-line">
+                          <span className="permanent-name">{upgrade.name}</span>
+                          {newPermanentUpgradeIds.includes(upgrade.id) && (
+                            <span className="permanent-new-badge">NY!</span>
+                          )}
                         </span>
-                      )}
-                      {formatKos(upgrade.cost)} Kos
-                    </span>
-                  </button>
+                        <span className="permanent-description">
+                          {PERMANENT_UPGRADE_SUMMARIES[upgrade.id] ??
+                            "Se full effekt"}
+                        </span>
+                      </span>
+
+                      <span
+                        className={`permanent-cost ${
+                          canAfford ? "" : "permanent-cost--locked"
+                        }`}
+                      >
+                        {!canAfford && (
+                          <span
+                            className="permanent-cost__lock"
+                            aria-hidden="true"
+                          >
+                            🔒
+                          </span>
+                        )}
+                        {formatKos(upgrade.cost)} Kos
+                      </span>
+                    </button>
+                    <UpgradeDetails
+                      name={upgrade.name}
+                      effectText={upgrade.effectText}
+                      flavorText={upgrade.flavorText}
+                    />
+                  </div>
                 );
               })}
             </div>

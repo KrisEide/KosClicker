@@ -327,3 +327,28 @@
     height: auto;
   }
 }
+
+@media (max-width: 900px) {
+  .cabin-click-zone {
+    isolation: isolate;
+    transform: none;
+    margin-block: -2%;
+  }
+
+  .cabin-hotspot,
+  .waffle-popup {
+    touch-action: manipulation;
+  }
+
+  .hotspot-label {
+    top: max(0.85rem, 5.6%);
+  }
+
+  .hotspot-label strong {
+    font-size: 1.05rem;
+  }
+
+  .hotspot-label span {
+    font-size: 0.88rem;
+  }
+}
