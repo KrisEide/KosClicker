@@ -12,8 +12,9 @@ const PERMANENT_UPGRADE_SUMMARIES: Record<string, string> = {
   largeFireplace: "Låser opp Stor peis",
   cocoa: "Låser opp Kakao",
   marshmallows: "Bedre Kakao-klikk",
-  troll: "Ingen effekt",
   binoculars: "Bedre elgbonus",
+  deckOfCards: "Låser opp Brettspill",
+  grillSausages: "Dobler Kos fra Bålkos",
 };
 
 type UpgradesPanelProps = {
@@ -47,7 +48,7 @@ function UpgradeDetails({
       <div className="upgrade-details__body">
         <p>{effectText}</p>
         {detailText && <p>{detailText}</p>}
-        {flavorText && <p>“{flavorText}”</p>}
+        {flavorText && <p className="upgrade-details__flavor">“{flavorText}”</p>}
       </div>
     </details>
   );
@@ -63,8 +64,8 @@ export function UpgradesPanel({
   onBuyPermanentUpgrade,
 }: UpgradesPanelProps) {
   const permanentListRef = useRef<HTMLDivElement | null>(null);
-  const [hoveredPermanentUpgrade, setHoveredPermanentUpgrade] =
-    useState<PermanentUpgrade | null>(null);
+  const [hoveredPermanentUpgradeId, setHoveredPermanentUpgradeId] =
+    useState<string | null>(null);
   const [permanentScrollHints, setPermanentScrollHints] = useState({
     top: false,
     bottom: false,
@@ -72,6 +73,9 @@ export function UpgradesPanel({
 
   const availablePermanentUpgrades = permanentUpgrades.filter(
     (upgrade) => !upgrade.isOwned,
+  );
+  const hoveredPermanentUpgrade = availablePermanentUpgrades.find(
+    (upgrade) => upgrade.id === hoveredPermanentUpgradeId,
   );
 
   const updatePermanentScrollHints = useCallback(() => {
@@ -169,12 +173,18 @@ export function UpgradesPanel({
                         {upgrade.tooltipDetailText}
                       </span>
                     )}
+                    {upgrade.flavorText && (
+                      <span className="upgrade-tooltip__flavor">
+                        {upgrade.flavorText}
+                      </span>
+                    )}
                   </span>
                 </button>
                 <UpgradeDetails
                   name={upgrade.name}
                   effectText={upgrade.effectText}
                   detailText={upgrade.tooltipDetailText}
+                  flavorText={upgrade.flavorText}
                 />
               </div>
             );
@@ -214,10 +224,10 @@ export function UpgradesPanel({
                       className="permanent-card"
                       type="button"
                       onClick={() => onBuyPermanentUpgrade(upgrade.id)}
-                      onPointerEnter={() => setHoveredPermanentUpgrade(upgrade)}
-                      onPointerLeave={() => setHoveredPermanentUpgrade(null)}
-                      onFocus={() => setHoveredPermanentUpgrade(upgrade)}
-                      onBlur={() => setHoveredPermanentUpgrade(null)}
+                      onPointerEnter={() => setHoveredPermanentUpgradeId(upgrade.id)}
+                      onPointerLeave={() => setHoveredPermanentUpgradeId(null)}
+                      onFocus={() => setHoveredPermanentUpgradeId(upgrade.id)}
+                      onBlur={() => setHoveredPermanentUpgradeId(null)}
                       disabled={!canAfford}
                       aria-label={`${upgrade.name}. ${upgrade.effectText} ${formatKos(
                         upgrade.cost,
@@ -245,7 +255,7 @@ export function UpgradesPanel({
                         </span>
                         <span className="permanent-description">
                           {PERMANENT_UPGRADE_SUMMARIES[upgrade.id] ??
-                            "Se full effekt"}
+                            upgrade.effectText}
                         </span>
                       </span>
 

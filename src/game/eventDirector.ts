@@ -1,4 +1,5 @@
 import { GAME_BALANCE } from "../data/gameBalance";
+import type { GameEvent } from "../types/game";
 
 export type EventId = keyof typeof GAME_BALANCE.events;
 
@@ -6,8 +7,11 @@ type EventConfig = (typeof GAME_BALANCE.events)[EventId];
 
 type GetRandomEventParams = {
   isNight: boolean;
+  isWinter: boolean;
   lastEventId: EventId | null;
   ownedPermanentUpgradeIds: string[];
+  completedEventIds?: readonly EventId[];
+  secondsSinceNeighborVisit?: number;
 };
 
 function getRandomWeight(
@@ -42,22 +46,37 @@ function getRequiredPermanentUpgradeId(eventConfig: EventConfig) {
   return eventConfig.requiredPermanentUpgradeId;
 }
 
-function canOnlyStartAtNight(eventConfig: EventConfig) {
-  if (!("onlyAtNight" in eventConfig)) {
-    return false;
-  }
+function canStartAtTimeOfDay(eventConfig: GameEvent, isNight: boolean) {
+  return isNight ? !eventConfig.onlyDuringDay : !eventConfig.onlyAtNight;
+}
 
-  return eventConfig.onlyAtNight;
+export function canStartEventInSeason(eventConfig: GameEvent, isWinter: boolean) {
+  return isWinter || !eventConfig.onlyInWinter;
 }
 
 export function getRandomEventId({
   isNight,
+  isWinter,
   lastEventId,
   ownedPermanentUpgradeIds,
+  completedEventIds = [],
+  secondsSinceNeighborVisit = 0,
 }: GetRandomEventParams): EventId | null {
   const availableEvents = Object.entries(GAME_BALANCE.events).filter(
     ([eventId, eventConfig]) => {
       if (eventId === lastEventId) {
+        return false;
+      }
+
+      if (!canStartEventInSeason(eventConfig, isWinter)) {
+        return false;
+      }
+
+      if (
+        "randomAfterFirstCompletion" in eventConfig &&
+        eventConfig.randomAfterFirstCompletion &&
+        !completedEventIds.some((completedId) => completedId === eventId)
+      ) {
         return false;
       }
 
@@ -70,7 +89,14 @@ export function getRandomEventId({
         return false;
       }
 
-      if (canOnlyStartAtNight(eventConfig) && !isNight) {
+      if (!canStartAtTimeOfDay(eventConfig, isNight)) {
+        return false;
+      }
+
+      if (
+        "minimumSecondsSinceNeighborVisit" in eventConfig &&
+        secondsSinceNeighborVisit < eventConfig.minimumSecondsSinceNeighborVisit
+      ) {
         return false;
       }
 

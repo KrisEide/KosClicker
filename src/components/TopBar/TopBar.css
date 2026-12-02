@@ -46,6 +46,75 @@
   display: contents;
 }
 
+.top-bar__breakfast-reward {
+  position: absolute;
+  top: calc(50% + 26px);
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.breakfast-reward {
+  display: grid;
+  grid-template-columns: 44px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid #c7ab77;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fff9e9, #f4e7c7);
+  color: #46644a;
+  box-shadow: 0 5px 16px rgba(38, 31, 17, 0.18);
+  overflow: hidden;
+  animation:
+    breakfast-reward-fade 560ms ease-in-out both,
+    breakfast-reward-fade var(--breakfast-reward-fade-out) ease-in-out
+      var(--breakfast-reward-hold) reverse forwards;
+}
+
+.breakfast-reward__icon {
+  width: 100%;
+  height: 36px;
+  object-fit: contain;
+}
+
+.breakfast-reward__text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.breakfast-reward strong {
+  font-size: 1.08rem;
+}
+
+.breakfast-reward__text span {
+  color: #715632;
+  font-size: 0.78rem;
+}
+
+@keyframes breakfast-reward-fade {
+  from {
+    max-height: 0;
+    margin-top: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    opacity: 0;
+  }
+
+  to {
+    max-height: 54px;
+    margin-top: var(--breakfast-reward-gap, 0px);
+    padding-block: 7px;
+    border-block-width: 1px;
+    opacity: 1;
+  }
+}
+
 .kos-value,
 .kos-per-second--normal .kos-per-second__value {
   color: #46644a;
@@ -198,7 +267,8 @@
     background: #172233;
   }
 
-  .top-bar__stats > p {
+  .top-bar__stats > p,
+  .top-bar__kos > p {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -209,8 +279,29 @@
     font-weight: 700;
   }
 
-  .top-bar__stats > p + p {
+  .top-bar__stats > .kos-per-second {
     border-inline-start: 1px solid currentColor;
+  }
+
+  .top-bar__breakfast-reward {
+    position: static;
+    grid-column: 1 / -1;
+    max-width: 100%;
+    transform: none;
+  }
+
+  .top-bar__breakfast-reward:empty {
+    position: absolute;
+  }
+
+  .breakfast-reward {
+    --breakfast-reward-gap: 6px;
+    grid-template-columns: 36px auto;
+    margin-inline-start: 6px;
+  }
+
+  .breakfast-reward__icon {
+    height: 31px;
   }
 
   .top-bar__colon {

@@ -1,0 +1,25 @@
+.snow-effect {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--snow-fade-out) ease-out,
+    visibility 0s linear var(--snow-fade-out);
+}
+
+.snow-effect--active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.1s ease-out, visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-effect {
+    display: none;
+  }
+}

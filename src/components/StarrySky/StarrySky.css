@@ -1,0 +1,71 @@
+.starry-sky {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 50vh;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 2s ease, visibility 0s linear 2s;
+}
+
+.starry-sky--active {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+.starry-sky__star {
+  position: absolute;
+  width: var(--star-size);
+  height: var(--star-size);
+  border-radius: 50%;
+  background: #eef5ff;
+  box-shadow: 0 0 4px rgba(164, 201, 255, 0.65);
+  opacity: 0.7;
+  animation: starlight var(--star-period) var(--star-delay) ease-in-out infinite alternate paused;
+}
+
+.starry-sky--active .starry-sky__star {
+  animation-play-state: running;
+}
+
+.starry-sky__star--bright {
+  background: #fffdef;
+  box-shadow: 0 0 5px 1px rgba(205, 224, 255, 0.8);
+}
+
+.starry-sky__star--bright::before,
+.starry-sky__star--bright::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #fffdef, transparent);
+  transform: translate(-50%, -50%);
+  content: "";
+}
+
+.starry-sky__star--bright::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+@keyframes starlight {
+  from { opacity: 0.36; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 600px) {
+  .starry-sky__star:nth-child(n + 49) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starry-sky__star {
+    animation: none;
+  }
+}

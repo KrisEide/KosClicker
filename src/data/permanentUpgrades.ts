@@ -6,6 +6,10 @@ import hekkIcon from "../assets/icons/hekk.png";
 import kakaoIcon from "../assets/icons/kakao.png";
 import trollIcon from "../assets/icons/troll.png";
 import kikkertIcon from "../assets/icons/kikkert.png";
+import kortstokkIcon from "../act2/kortstokk.png";
+import bookIcon from "../act2/bok.png";
+import woolBlanketIcon from "../act2/ullpledd.png";
+import grillSausagesIcon from "../act2/grillpolse.png";
 
 import { GAME_BALANCE } from "./gameBalance";
 
@@ -135,8 +139,66 @@ export const permanentUpgrades: PermanentUpgrade[] = [
     icon: "🧌",
     iconSrc: trollIcon,
     cost: GAME_BALANCE.permanentUpgrades.troll.cost,
-    effectText: "Har ingen effekt ennå.",
+    effectText: "En gammel trollfigur av ukjent opphav.",
     isOwned: false,
     requiredKosReached: GAME_BALANCE.permanentUpgrades.troll.unlockKos,
+  },
+  {
+    id: "deckOfCards",
+    name: "Kortstokk",
+    icon: "🃏",
+    iconSrc: kortstokkIcon,
+    cost: GAME_BALANCE.permanentUpgrades.deckOfCards.cost,
+    effectText: "Låser opp Brettspill i Oppgraderinger.",
+    flavorText: "En slitt kortstokk som har vært med på mange hyttekvelder.",
+    isOwned: false,
+    requiredCompletedEventId: "firstSnow",
+  },
+  {
+    id: "grillSausages",
+    name: "Grillpølser",
+    icon: "🌭",
+    iconSrc: grillSausagesIcon,
+    cost: GAME_BALANCE.permanentUpgrades.grillSausages.cost,
+    effectText: "Dobler Kos/sek fra Bålkos.",
+    flavorText: "Pølser grillet over åpen ild smaker alltid litt bedre.",
+    isOwned: false,
+    requiredUpgradeLevel: {
+      upgradeId: "campfire",
+      level: GAME_BALANCE.upgrades.campfire.levelCosts.length,
+    },
+  },
+  {
+    id: "book",
+    name: "Bok",
+    icon: "📖",
+    iconSrc: bookIcon,
+    cost: GAME_BALANCE.permanentUpgrades.book.cost,
+    effectText: "Låser opp Bokhylla.",
+    isOwned: false,
+    requiredCompletedEventId: "firstSnow",
+    unlockDelayAfterCompletedEventSeconds:
+      GAME_BALANCE.permanentUpgrades.book.unlockDelayAfterFirstSnowSeconds,
+  },
+  {
+    id: "woolBlanket",
+    name: "Ullpledd",
+    icon: "🧶",
+    iconSrc: woolBlanketIcon,
+    cost: GAME_BALANCE.permanentUpgrades.woolBlanket.cost,
+    effectText: "Bokhyllas nattbonus øker fra +50 % til +100 %.",
+    isOwned: false,
+    requiredUpgradeLevel: {
+      upgradeId: "bookcase",
+      level: GAME_BALANCE.permanentUpgrades.woolBlanket.requiredBookcaseLevel,
+    },
+  },
+  {
+    id: "woodshed",
+    name: "Vedskjul",
+    icon: "🛖",
+    cost: GAME_BALANCE.permanentUpgrades.woodshed.cost,
+    effectText: "Holder veden tørr og hindrer Våt ved.",
+    isOwned: false,
   },
 ];

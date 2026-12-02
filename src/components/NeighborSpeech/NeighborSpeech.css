@@ -18,7 +18,12 @@
   line-height: 1.4;
 
   pointer-events: none;
-  animation: neighbor-speech-enter ease-in-out both;
+  animation: neighbor-speech-enter 650ms ease-out;
+  transition: opacity 350ms ease-in 550ms;
+}
+
+.neighbor-speech--ending {
+  opacity: 0;
 }
 
 .neighbor-speech::before {
@@ -35,20 +40,14 @@
 }
 
 @keyframes neighbor-speech-enter {
-  0% {
+  from {
     opacity: 0;
     transform: translateX(calc(-100% - 50vw));
   }
 
-  8%,
-  89% {
+  to {
     opacity: 1;
     transform: translateX(0);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateX(-12px);
   }
 }
 
@@ -59,13 +58,11 @@
 }
 
 @keyframes neighbor-speech-fade {
-  0%,
-  100% {
+  from {
     opacity: 0;
   }
 
-  8%,
-  89% {
+  to {
     opacity: 1;
   }
 }

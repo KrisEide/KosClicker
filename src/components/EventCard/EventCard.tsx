@@ -1,22 +1,8 @@
 import "./EventCard.css";
 import type { CSSProperties, ReactNode } from "react";
+import type { EventTheme } from "../../types/game";
 
 import kaldtIcon from "../../assets/icons/kaldt.png";
-
-type EventTheme = {
-  borderColor: string;
-  backgroundTop: string;
-  backgroundBottom: string;
-  iconTint: string;
-  textColor: string;
-  timerColor: string;
-  progressBackground: string;
-  progressStart: string;
-  progressEnd: string;
-  nightBorderColor: string;
-  nightBackgroundTop: string;
-  nightBackgroundBottom: string;
-};
 
 type ActiveEvent = {
   type: "positive" | "negative";
@@ -33,10 +19,11 @@ type ActiveEvent = {
 type EventCardProps = {
   isCabinCold: boolean;
   activeEvent: ActiveEvent | null;
+  isShaking?: boolean;
   children?: ReactNode;
 };
 
-export function EventCard({ isCabinCold, activeEvent, children }: EventCardProps) {
+export function EventCard({ isCabinCold, activeEvent, isShaking, children }: EventCardProps) {
   if (isCabinCold) {
     return (
       <section className="event-card event-card--cold">
@@ -87,6 +74,10 @@ export function EventCard({ isCabinCold, activeEvent, children }: EventCardProps
     <section
       className={`event-card event-card--${activeEvent.type}${
         children ? " event-card--with-overlay" : ""
+      }${
+        activeEvent.theme.dark ? " event-card--dark" : ""
+      }${
+        isShaking ? " event-card--shaking" : ""
       }`}
       style={eventThemeStyle}
     >

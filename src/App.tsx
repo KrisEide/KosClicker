@@ -1,23 +1,34 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
+  type CSSProperties,
   type SetStateAction,
 } from "react";
+import { Aurora } from "./components/Aurora/Aurora";
 import { CabinArea } from "./components/CabinArea/CabinArea";
+import { CabinFlies } from "./components/CabinFlies/CabinFlies";
 import { CabinTraits } from "./components/CabinTraits/CabinTraits";
 import { EventCard } from "./components/EventCard/EventCard";
+import { WetWoodDrips } from "./components/EventCard/WetWoodDrips";
 import { HikerTrails } from "./components/HikerTrails/HikerTrails";
 import { MooseEventVisitor } from "./components/MooseEventVisitor/MooseEventVisitor";
-import { NeighborSpeech } from "./components/NeighborSpeech/NeighborSpeech";
+import {
+  NeighborSpeech,
+  NeighborSpeechBubble,
+} from "./components/NeighborSpeech/NeighborSpeech";
 import { RainEffect } from "./components/RainEffect/RainEffect";
+import { SnowEffect } from "./components/SnowEffect/SnowEffect";
+import { SnowstormEffect } from "./components/SnowEffect/SnowstormEffect";
+import { StarrySky } from "./components/StarrySky/StarrySky";
 import { TopBar } from "./components/TopBar/TopBar";
 import { UpgradesPanel } from "./components/UpgradesPanel/UpgradesPanel";
 import { startingUpgrades } from "./data/upgrades";
 import { GAME_BALANCE } from "./data/gameBalance";
 import { permanentUpgrades as startingPermanentUpgrades } from "./data/permanentUpgrades";
-import { getRandomEventId, type EventId } from "./game/eventDirector";
+import { canStartEventInSeason, getRandomEventId, type EventId } from "./game/eventDirector";
 import type { GameEvent } from "./types/game";
 import "./App.css";
 
@@ -64,6 +75,7 @@ type DebugEvent = {
 
 const WARM_CABIN_FIREPLACE_LEVEL = GAME_BALANCE.warmCabinFireplaceLevel;
 const NIGHT_BONUS = GAME_BALANCE.nightBonus;
+const WINTER_CABIN_FADE_SECONDS = 6;
 
 function getNextUpgradeCost(upgradeId: string, nextLevel: number) {
   if (upgradeId === "fireplace") {
@@ -84,6 +96,22 @@ function getNextUpgradeCost(upgradeId: string, nextLevel: number) {
 
   if (upgradeId === "waffle") {
     return GAME_BALANCE.upgrades.waffle.levelCosts[nextLevel] ?? null;
+  }
+
+  if (upgradeId === "boardGames") {
+    return GAME_BALANCE.upgrades.boardGames.levelCosts[nextLevel] ?? null;
+  }
+
+  if (upgradeId === "bookcase") {
+    return GAME_BALANCE.upgrades.bookcase.levelCosts[nextLevel] ?? null;
+  }
+
+  if (upgradeId === "breakfast") {
+    return GAME_BALANCE.upgrades.breakfast.levelCosts[nextLevel] ?? null;
+  }
+
+  if (upgradeId === "campfire") {
+    return GAME_BALANCE.upgrades.campfire.levelCosts[nextLevel] ?? null;
   }
 
   return null;
@@ -138,6 +166,8 @@ function App() {
   }, []);
 
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("day");
+  const [isDawnDisplayDelayed, setIsDawnDisplayDelayed] = useState(false);
+  const [breakfastReward, setBreakfastReward] = useState<number | null>(null);
   const [upgrades, setUpgrades] = useState(startingUpgrades);
 
   const [permanentUpgrades, setPermanentUpgrades] = useState(
@@ -145,6 +175,7 @@ function App() {
   );
 
   const [completedEventIds, setCompletedEventIds] = useState<EventId[]>([]);
+  const [wetWoodCompletions, setWetWoodCompletions] = useState(0);
 
   const [delayedPermanentUpgradeIds, setDelayedPermanentUpgradeIds] = useState<
     string[]
@@ -162,6 +193,9 @@ function App() {
 
   const [activeEventId, setActiveEventId] = useState<EventId | null>(null);
   const [eventTimeRemaining, setEventTimeRemaining] = useState(0);
+  const [isWinterStormPending, setIsWinterStormPending] = useState(false);
+  const [isFirstWetWoodDue, setIsFirstWetWoodDue] = useState(false);
+  const winterStartedAtRef = useRef<number | null>(null);
 
   const [activeWaffle, setActiveWaffle] = useState<ActiveWaffle | null>(null);
   const [waffleBonusTimeRemaining, setWaffleBonusTimeRemaining] = useState(0);
@@ -173,6 +207,8 @@ function App() {
   const nextAutoClickerIdRef = useRef(0);
 
   const isNightRef = useRef(false);
+  const lastNeighborVisitEndedAtRef = useRef<number | null>(null);
+  const eventKosSettingsRef = useRef({ isManualKosOnly: false, multiplier: 1 });
 
   const [lastEventId, setLastEventId] = useState<EventId | null>(null);
 
@@ -191,6 +227,29 @@ function App() {
   const isDebugEventActive = debugEvent !== null;
   const visibleEventId = debugEvent?.id ?? activeEventId;
   const visibleEventTimeRemaining = debugEvent?.timeRemaining ?? eventTimeRemaining;
+  const isStarrySkyActive = visibleEventId === "starrySky";
+  const isAuroraActive = visibleEventId === "northernLights";
+  const isNightSkyEventVisible = isStarrySkyActive || isAuroraActive;
+  const hasNightSkyEvent =
+    isNightSkyEventVisible ||
+    activeEventId === "starrySky" ||
+    activeEventId === "northernLights";
+  const displayTimeOfDay =
+    isNightSkyEventVisible || isDawnDisplayDelayed ? "night" : timeOfDay;
+  const activeEventConfig: GameEvent | null = visibleEventId
+    ? GAME_BALANCE.events[visibleEventId]
+    : null;
+  const isManualKosOnly = activeEventConfig?.effects.manualKosOnly === true;
+  const kosGainMultiplier = activeEventConfig?.effects.kosGainMultiplier ?? 1;
+  const knockingAtNight = GAME_BALANCE.winterSequence.knockingAtNight;
+  const knockingElapsedSeconds = visibleEventId === "knockingAtNight"
+    ? GAME_BALANCE.events.knockingAtNight.durationSeconds - visibleEventTimeRemaining
+    : -1;
+  const isKnocking = knockingAtNight.knockAtSeconds.includes(knockingElapsedSeconds);
+  const firstSnowProgress =
+    visibleEventId === "firstSnow"
+      ? 1 - visibleEventTimeRemaining / GAME_BALANCE.events.firstSnow.durationSeconds
+      : null;
   const visibleNeighborVisit = debugEvent
     ? { number: debugEvent.neighborVisitNumber, durationSeconds: debugEvent.durationSeconds }
     : neighborVisit;
@@ -206,14 +265,25 @@ function App() {
     );
   }
 
+  const isWinter = completedEventIds.includes("firstSnow");
+  const isFirstSnowPending = isPermanentUpgradeOwned("troll") && !isWinter;
+  const winterCabinOpacity = isWinter
+    ? 1
+    : visibleEventId === "firstSnow"
+      ? 1 - Math.min(
+          1,
+          Math.max(0, visibleEventTimeRemaining - 1) / WINTER_CABIN_FADE_SECONDS,
+        )
+      : 0;
+
   const fireplaceLevel = getUpgradeLevel("fireplace");
   const coffeeLevel = getUpgradeLevel("coffee");
   const candleLevel = getUpgradeLevel("candle");
 
-  function getEventDurationSeconds(eventConfig: typeof activeEventConfig) {
+  function getEventDurationSeconds(eventConfig: GameEvent | null) {
     if (!eventConfig) return 0;
 
-    if ("durationSecondsOverrides" in eventConfig) {
+    if (eventConfig.durationSecondsOverrides) {
       const matchingOverride = eventConfig.durationSecondsOverrides.find(
         (override) => isPermanentUpgradeOwned(override.permanentUpgradeId),
       );
@@ -223,7 +293,7 @@ function App() {
       }
     }
 
-    if ("durationSecondsByUpgradeLevel" in eventConfig) {
+    if (eventConfig.durationSecondsByUpgradeLevel) {
       const durationConfig = eventConfig.durationSecondsByUpgradeLevel;
 
       const eventUpgradeLevel = Math.max(
@@ -243,14 +313,14 @@ function App() {
     return eventConfig.durationSeconds;
   }
 
-  function getEventEffectText(eventConfig: typeof activeEventConfig) {
+  function getEventEffectText(eventConfig: GameEvent | null) {
     if (!eventConfig) return "";
 
     if (visibleEventId === "rain") {
       return `+${Math.round(eventKosPerSecondBonus * 100)}% Kos/sek`;
     }
 
-    if ("effectTextOverrides" in eventConfig) {
+    if (eventConfig.effectTextOverrides) {
       const matchingOverride = eventConfig.effectTextOverrides.find(
         (override) => isPermanentUpgradeOwned(override.permanentUpgradeId),
       );
@@ -260,7 +330,7 @@ function App() {
       }
     }
 
-    if ("effectTextByUpgradeLevel" in eventConfig) {
+    if (eventConfig.effectTextByUpgradeLevel) {
       const effectTextConfig = eventConfig.effectTextByUpgradeLevel;
 
       const eventUpgradeLevel = Math.max(
@@ -291,9 +361,10 @@ function App() {
 
   //Waffelstuff - start
   const waffleLevel = getUpgradeLevel("waffle");
+  const isWaffleBonusActive = waffleBonusTimeRemaining > 0 && !isManualKosOnly;
 
   const isWaffleHelperFrenzyActive =
-    waffleLevel >= 10 && cabinHelperLevel > 0 && waffleBonusTimeRemaining > 0;
+    waffleLevel >= 10 && cabinHelperLevel > 0 && isWaffleBonusActive;
 
   const waffleHelperFrenzyActualMultiplier = isWaffleHelperFrenzyActive
     ? (GAME_BALANCE.upgrades.waffle.helperFrenzyActualMultiplierByHelperLevel[
@@ -365,11 +436,50 @@ function App() {
 
   const candleKosPerSecond = baseCandleKosPerSecond + windowCandlesKosPerSecond;
 
-  const baseKosPerSecond = fireplaceKosPerSecond + candleKosPerSecond;
+  const boardGamesKosPerSecond = GAME_BALANCE.upgrades.boardGames.kosPerSecondByLevel
+    .slice(0, getUpgradeLevel("boardGames"))
+    .reduce((total, kosPerSecond) => total + kosPerSecond, 0);
 
-  const activeEventConfig = visibleEventId
-    ? GAME_BALANCE.events[visibleEventId]
-    : null;
+  const bookcase = GAME_BALANCE.upgrades.bookcase;
+  const bookcaseLevel = getUpgradeLevel("bookcase");
+  const bookcaseNightMultiplier = isPermanentUpgradeOwned("woolBlanket")
+    ? GAME_BALANCE.permanentUpgrades.woolBlanket.bookcaseNightMultiplier
+    : bookcase.nightMultiplier;
+  const bookcaseNightBonusPercent = Math.round((bookcaseNightMultiplier - 1) * 100);
+  const isBookcaseNightBonusActive =
+    bookcaseLevel > 0 && displayTimeOfDay === "night" && !isManualKosOnly;
+  const bookcaseKosPerSecond =
+    bookcase.kosPerSecondByLevel
+      .slice(0, bookcaseLevel)
+      .reduce((total, kosPerSecond) => total + kosPerSecond, 0) *
+    (isBookcaseNightBonusActive ? bookcaseNightMultiplier : 1);
+
+  const breakfastLevel = getUpgradeLevel("breakfast");
+  const breakfastKosPerSecond = GAME_BALANCE.upgrades.breakfast.kosPerSecondByLevel
+    .slice(0, breakfastLevel)
+    .reduce((total, kosPerSecond) => total + kosPerSecond, 0);
+
+  const eventFireplaceMultiplier =
+    activeEventConfig?.effects.fireplaceMultiplier ?? 1;
+  const campfireLevel = getUpgradeLevel("campfire");
+  const eventCampfireMultiplier = activeEventConfig?.effects.campfireMultiplier ?? 1;
+  const campfireMultiplier = isPermanentUpgradeOwned("grillSausages")
+    ? GAME_BALANCE.permanentUpgrades.grillSausages.campfireMultiplier
+    : 1;
+  const campfireKosPerSecond =
+    GAME_BALANCE.upgrades.campfire.kosPerSecondByLevel
+      .slice(0, campfireLevel)
+      .reduce((total, kosPerSecond) => total + kosPerSecond, 0) *
+    campfireMultiplier *
+    eventCampfireMultiplier;
+
+  const baseKosPerSecond =
+    fireplaceKosPerSecond * eventFireplaceMultiplier +
+    candleKosPerSecond +
+    boardGamesKosPerSecond +
+    bookcaseKosPerSecond +
+    breakfastKosPerSecond +
+    campfireKosPerSecond;
 
   const storeWindowsRainBonus =
     visibleEventId === "rain" && isPermanentUpgradeOwned("storeWindows")
@@ -377,45 +487,35 @@ function App() {
           .rainKosPerSecondBonusIncrease
       : 0;
 
-  const levelBasedEventKosPerSecondBonus =
-    activeEventConfig &&
-    "kosPerSecondBonusByUpgradeLevel" in activeEventConfig.effects
-      ? (() => {
-          const levelEffect =
-            activeEventConfig.effects.kosPerSecondBonusByUpgradeLevel;
+  const levelEffect = activeEventConfig?.effects.kosPerSecondBonusByUpgradeLevel;
+  const levelBasedEventKosPerSecondBonus = levelEffect
+    ? (() => {
+        const eventUpgradeLevel = Math.max(
+          0,
+          getUpgradeLevel(levelEffect.upgradeId) -
+            (levelEffect.levelOffset ?? 0),
+        );
 
-          const eventUpgradeLevel = Math.max(
-            0,
-            getUpgradeLevel(levelEffect.upgradeId) -
-              (levelEffect.levelOffset ?? 0),
-          );
+        if (eventUpgradeLevel <= 0) return 0;
 
-          if (eventUpgradeLevel <= 0) return 0;
+        const baseBonus =
+          levelEffect.bonusByLevel[eventUpgradeLevel - 1] ?? 0;
 
-          const baseBonus =
-            levelEffect.bonusByLevel[eventUpgradeLevel - 1] ?? 0;
+        const nightExtraBonus = isNight
+          ? (levelEffect.nightExtraBonusByLevel?.[eventUpgradeLevel - 1] ?? 0)
+          : 0;
 
-          const nightExtraBonus =
-            isNight && levelEffect.nightExtraBonusByLevel
-              ? (levelEffect.nightExtraBonusByLevel[eventUpgradeLevel - 1] ?? 0)
-              : 0;
-
-          return baseBonus + nightExtraBonus;
-        })()
-      : 0;
+        return baseBonus + nightExtraBonus;
+      })()
+    : 0;
 
   const baseEventKosPerSecondBonus =
-    activeEventConfig && "kosPerSecondBonus" in activeEventConfig.effects
-      ? activeEventConfig.effects.kosPerSecondBonus
-      : 0;
+    activeEventConfig?.effects.kosPerSecondBonus ?? 0;
 
   const eventKosPerSecondBonusOverride =
-    activeEventConfig &&
-    "kosPerSecondBonusOverrides" in activeEventConfig.effects
-      ? activeEventConfig.effects.kosPerSecondBonusOverrides.find((override) =>
-          isPermanentUpgradeOwned(override.permanentUpgradeId),
-        )?.kosPerSecondBonus
-      : undefined;
+    activeEventConfig?.effects.kosPerSecondBonusOverrides?.find((override) =>
+      isPermanentUpgradeOwned(override.permanentUpgradeId),
+    )?.kosPerSecondBonus;
 
   const eventKosPerSecondBonus =
     (eventKosPerSecondBonusOverride ?? baseEventKosPerSecondBonus) +
@@ -426,14 +526,14 @@ function App() {
     getEventKosPerSecondMultiplier(activeEventConfig);
 
   const waffleKosPerSecondBonus =
-    waffleBonusTimeRemaining > 0 && waffleLevel > 0
+    isWaffleBonusActive && waffleLevel > 0
       ? (GAME_BALANCE.upgrades.waffle.kosPerSecondBonusByLevel[
           waffleLevel - 1
         ] ?? 0)
       : 0;
 
   const waffleClickBonusPercent =
-    waffleBonusTimeRemaining > 0 && waffleLevel > 0
+    isWaffleBonusActive && waffleLevel > 0
       ? (GAME_BALANCE.upgrades.waffle.clickBonusDuringEffectByLevel[
           waffleLevel - 1
         ] ?? 0)
@@ -445,29 +545,31 @@ function App() {
           windowCandlesLevel - 1
         ] ?? NIGHT_BONUS)
       : NIGHT_BONUS;
+  const nightBonusMultiplier = activeEventConfig?.effects.nightBonusMultiplier ?? 1;
+  const effectiveNightBonus =
+    displayTimeOfDay === "night" ? currentNightBonus * nightBonusMultiplier : 0;
 
   const totalKosPerSecondBonus =
-    (isNight ? currentNightBonus : 0) +
+    effectiveNightBonus +
     eventKosPerSecondBonus +
     waffleKosPerSecondBonus;
 
-  const kosPerSecond = Math.max(
-    0,
-    baseKosPerSecond *
-      (1 + totalKosPerSecondBonus) *
-      eventKosPerSecondMultiplier,
-  );
+  const kosPerSecond = isManualKosOnly
+    ? 0
+    : Math.max(
+        0,
+        baseKosPerSecond *
+          (1 + totalKosPerSecondBonus) *
+          eventKosPerSecondMultiplier *
+          kosGainMultiplier,
+      );
 
   const visibleUpgrades = upgrades.filter((upgrade) => {
-    if (isCabinCold) {
-      return upgrade.unlockStage === "start";
-    }
-
-    const hasCorrectUnlockStage =
-      upgrade.unlockStage === "start" ||
-      upgrade.unlockStage === "afterCabinWarm";
-
-    if (!hasCorrectUnlockStage) {
+    if (
+      upgrade.unlockStage === "later" ||
+      (upgrade.unlockStage === "afterCabinWarm" && isCabinCold) ||
+      (upgrade.unlockStage === "afterFirstSnow" && !isWinter)
+    ) {
       return false;
     }
 
@@ -491,7 +593,13 @@ function App() {
   });
 
   const eventChangesKosPerSecond =
-    eventKosPerSecondMultiplier !== 1 || eventKosPerSecondBonus !== 0;
+    isManualKosOnly ||
+    kosGainMultiplier !== 1 ||
+    nightBonusMultiplier !== 1 ||
+    eventKosPerSecondMultiplier !== 1 ||
+    eventKosPerSecondBonus !== 0 ||
+    (fireplaceLevel > 0 && eventFireplaceMultiplier !== 1) ||
+    (campfireLevel > 0 && eventCampfireMultiplier !== 1);
 
   const kosPerSecondStatus: "normal" | "positive" | "negative" =
     eventChangesKosPerSecond && activeEventConfig
@@ -502,35 +610,29 @@ function App() {
     ? activeEventConfig?.icon
     : undefined;
 
-  const kosPerSecondStatusIconSrc =
-    eventChangesKosPerSecond &&
-    activeEventConfig &&
-    "iconSrc" in activeEventConfig
-      ? activeEventConfig.iconSrc
-      : undefined;
+  const kosPerSecondStatusIconSrc = eventChangesKosPerSecond
+    ? activeEventConfig?.iconSrc
+    : undefined;
 
-  const eventClickMultiplier =
-    activeEventConfig && "clickMultiplier" in activeEventConfig.effects
-      ? activeEventConfig.effects.clickMultiplier
-      : 1;
+  const eventClickMultiplier = activeEventConfig?.effects.clickMultiplier ?? 1;
 
-  const eventHelperMultiplier =
-    activeEventConfig && "helperMultiplier" in activeEventConfig.effects
-      ? activeEventConfig.effects.helperMultiplier
-      : 1;
+  const eventHelperMultiplier = isManualKosOnly
+    ? 0
+    : (activeEventConfig?.effects.helperMultiplier ?? 1);
 
   const baseKosPerClick = 1 + coffeeClickBonus;
 
-  const kosPerClick = Math.max(
+  const clickKosBeforeEventGain = Math.max(
     1,
     Math.round(
       baseKosPerClick * (1 + waffleClickBonusPercent) * eventClickMultiplier,
     ),
   );
+  const kosPerClick = clickKosBeforeEventGain * kosGainMultiplier;
 
   const cabinHelperKosPerCycle =
     cabinHelperLevel > 0
-      ? kosPerClick *
+      ? clickKosBeforeEventGain *
         cabinHelperClickMultiplier *
         cabinHelperClicksPerCycle *
         waffleHelperFrenzyActualMultiplier *
@@ -538,10 +640,17 @@ function App() {
       : 0;
 
   const cabinHelperKosPerSecond =
-    cabinHelperKosPerCycle /
+    (cabinHelperKosPerCycle * kosGainMultiplier) /
     (GAME_BALANCE.upgrades.cabinHelper.intervalMs / 1000);
 
   const visiblePermanentUpgrades = permanentUpgrades.filter((upgrade) => {
+    if (
+      upgrade.id === "woodshed" &&
+      wetWoodCompletions < GAME_BALANCE.permanentUpgrades.woodshed.requiredWetWoodCompletions
+    ) {
+      return false;
+    }
+
     if (
       upgrade.requiredKosReached !== undefined &&
       kosState.highestReached < upgrade.requiredKosReached
@@ -590,11 +699,10 @@ function App() {
   }
 
   function handleWaffleClick() {
-    if (!activeWaffle) return;
+    if (!activeWaffle || isManualKosOnly) return;
 
-    setKos(
-      (currentKos) => currentKos + GAME_BALANCE.upgrades.waffle.directKosReward,
-    );
+    const waffleReward = GAME_BALANCE.upgrades.waffle.directKosReward * kosGainMultiplier;
+    setKos((currentKos) => currentKos + waffleReward);
 
     setWaffleBonusTimeRemaining(
       GAME_BALANCE.upgrades.waffle.kosPerSecondBonusDurationSeconds,
@@ -641,13 +749,15 @@ function App() {
   }, []);
 
   const runAutoClickSequence = useCallback(
-    (clickCount: number, kosPerAutoClick: number) => {
+    (clickCount: number, kosPerAutoClick: number, shouldClick?: () => boolean) => {
       const burstSettings = GAME_BALANCE.autoClickBurst;
 
       for (let index = 0; index < clickCount; index++) {
         const clickTimer = setTimeout(() => {
+          const { isManualKosOnly, multiplier } = eventKosSettingsRef.current;
+          if (isManualKosOnly || (shouldClick && !shouldClick())) return;
           spawnAutoClickerVisual();
-          setKos((currentKos) => currentKos + kosPerAutoClick);
+          setKos((currentKos) => currentKos + kosPerAutoClick * multiplier);
         }, index * burstSettings.staggerMs);
 
         autoClickTimeoutsRef.current.push(clickTimer);
@@ -657,7 +767,8 @@ function App() {
   );
 
   function handleDebugAutoClickBurst() {
-    runAutoClickSequence(GAME_BALANCE.autoClickBurst.count, kosPerClick);
+    if (isManualKosOnly) return;
+    runAutoClickSequence(GAME_BALANCE.autoClickBurst.count, clickKosBeforeEventGain);
   }
 
   function handleDebugSpawnWaffle() {
@@ -710,7 +821,7 @@ function App() {
   }
 
   function handleBuyPermanentUpgrade(upgradeId: string) {
-    const upgrade = permanentUpgrades.find(
+    const upgrade = visiblePermanentUpgrades.find(
       (currentUpgrade) => currentUpgrade.id === upgradeId,
     );
 
@@ -765,7 +876,9 @@ function App() {
   }
 
   function startEvent(eventId: EventId, source: "game" | "debug" = "game") {
-    const eventConfig = GAME_BALANCE.events[eventId];
+    const eventConfig: GameEvent = GAME_BALANCE.events[eventId];
+    if (source === "game" && !canStartEventInSeason(eventConfig, isWinter)) return;
+
     const durationSeconds = getEventDurationSeconds(eventConfig);
 
     if (source === "debug") {
@@ -792,10 +905,7 @@ function App() {
       }
     }
 
-    const directKosChange =
-      "directKosChange" in eventConfig.effects
-        ? eventConfig.effects.directKosChange
-        : 0;
+    const directKosChange = eventConfig.effects.directKosChange ?? 0;
 
     if (directKosChange !== 0) {
       setKos((currentKos) => Math.max(0, currentKos + directKosChange));
@@ -807,10 +917,66 @@ function App() {
   //-------------------------------------------
 
   const isEventPlaying = visibleEventId !== null;
+  const nextWinterEventId = isWinterStormPending
+    ? "snowstorm"
+    : isFirstWetWoodDue
+      ? "wetWood"
+      : null;
+  const isEventSlotUnavailable =
+    isEventPlaying || isFirstSnowPending || nextWinterEventId !== null;
+  const startFirstSnow = useEffectEvent(() => startEvent("firstSnow"));
+  const startWinterPriorityEvent = useEffectEvent(
+    (eventId: "snowstorm" | "wetWood") => {
+      if (isEventPlaying) return;
+
+      startEvent(eventId);
+      if (eventId === "snowstorm") setIsWinterStormPending(false);
+      else setIsFirstWetWoodDue(false);
+    },
+  );
+
+  useEffect(() => {
+    if (!isFirstSnowPending || isEventPlaying) return;
+
+    const firstSnowTimer = setTimeout(
+      () => startFirstSnow(),
+      GAME_BALANCE.permanentUpgrades.troll.firstSnowDelaySeconds * 1000,
+    );
+
+    return () => clearTimeout(firstSnowTimer);
+  }, [isFirstSnowPending, isEventPlaying]);
+
+  const canScheduleFirstWetWood =
+    isWinter &&
+    campfireLevel >= GAME_BALANCE.winterSequence.wetWood.requiredCampfireLevel &&
+    !completedEventIds.includes("wetWood");
+
+  useEffect(() => {
+    const winterStartedAt = winterStartedAtRef.current;
+    if (!canScheduleFirstWetWood || winterStartedAt === null) return;
+
+    const { firstDelaySeconds, minimumWinterSeconds } =
+      GAME_BALANCE.winterSequence.wetWood;
+    const winterWaitRemaining =
+      minimumWinterSeconds * 1000 - (performance.now() - winterStartedAt);
+    const firstWetWoodTimer = setTimeout(
+      () => setIsFirstWetWoodDue(true),
+      Math.max(firstDelaySeconds * 1000, winterWaitRemaining),
+    );
+
+    return () => clearTimeout(firstWetWoodTimer);
+  }, [canScheduleFirstWetWood]);
+
+  useEffect(() => {
+    if (!nextWinterEventId || isEventPlaying || isFirstSnowPending) return;
+
+    const priorityTimer = setTimeout(() => startWinterPriorityEvent(nextWinterEventId), 0);
+    return () => clearTimeout(priorityTimer);
+  }, [nextWinterEventId, isEventPlaying, isFirstSnowPending]);
 
   useEffect(() => {
     if (introEventStep !== "done") return;
-    if (isEventPlaying) return;
+    if (isEventSlotUnavailable) return;
     if (activeWaffle || waffleBonusTimeRemaining > 0) return;
     if (!pendingPriorityEventId) return;
 
@@ -819,10 +985,26 @@ function App() {
   }, [
     activeWaffle,
     introEventStep,
-    isEventPlaying,
+    isEventSlotUnavailable,
     pendingPriorityEventId,
     waffleBonusTimeRemaining,
   ]);
+
+  const startDay = useEffectEvent(() => {
+    if (hasNightSkyEvent) setIsDawnDisplayDelayed(true);
+    setTimeOfDay("day");
+
+    if (isManualKosOnly) return;
+
+    const morningKos = GAME_BALANCE.upgrades.breakfast.morningKosByLevel
+      .slice(0, breakfastLevel)
+      .reduce((total, kosForLevel) => total + kosForLevel, 0);
+    if (morningKos <= 0) return;
+
+    const reward = morningKos * kosGainMultiplier;
+    setKos((currentKos) => currentKos + reward);
+    setBreakfastReward(reward);
+  });
 
   useEffect(() => {
     if (!hasUnlockedDayNight) return;
@@ -841,16 +1023,43 @@ function App() {
         : GAME_BALANCE.dayNightCycle.introPhaseLengthMs;
 
     const phaseTimer = setTimeout(() => {
-      setTimeOfDay((currentTime) => (currentTime === "day" ? "night" : "day"));
+      if (timeOfDay === "night") startDay();
+      else setTimeOfDay("night");
     }, phaseLengthMs);
 
     return () => clearTimeout(phaseTimer);
   }, [hasUnlockedDayNight, introEventStep, timeOfDay]);
 
   useEffect(() => {
+    if (!isDawnDisplayDelayed || hasNightSkyEvent) return;
+
+    const dawnTimer = setTimeout(
+      () => setIsDawnDisplayDelayed(false),
+      GAME_BALANCE.dayNightCycle.dawnDisplayDelayMs,
+    );
+    return () => clearTimeout(dawnTimer);
+  }, [hasNightSkyEvent, isDawnDisplayDelayed]);
+
+  useEffect(() => {
+    if (breakfastReward === null) return;
+
+    const rewardTimer = setTimeout(
+      () => setBreakfastReward(null),
+      GAME_BALANCE.upgrades.breakfast.rewardDisplayDurationMs +
+        GAME_BALANCE.upgrades.breakfast.rewardFadeOutDurationMs,
+    );
+    return () => clearTimeout(rewardTimer);
+  }, [breakfastReward]);
+
+  useEffect(() => {
+    eventKosSettingsRef.current = { isManualKosOnly, multiplier: kosGainMultiplier };
+  }, [isManualKosOnly, kosGainMultiplier]);
+
+  useEffect(() => {
     if (kosPerSecond <= 0) return;
 
     const kosTimer = setInterval(() => {
+      if (eventKosSettingsRef.current.isManualKosOnly) return;
       setKos((currentKos) => currentKos + kosPerSecond);
     }, 1000);
 
@@ -889,7 +1098,7 @@ function App() {
 
   useEffect(() => {
     if (introEventStep !== "waitingForFirstRain") return;
-    if (isEventPlaying) return;
+    if (isEventSlotUnavailable) return;
 
     const firstRainTimer = setTimeout(() => {
       startEvent("rain");
@@ -897,23 +1106,16 @@ function App() {
     }, GAME_BALANCE.events.rain.firstStartDelayAfterDaySeconds * 1000);
 
     return () => clearTimeout(firstRainTimer);
-  }, [introEventStep, isEventPlaying]);
+  }, [introEventStep, isEventSlotUnavailable]);
 
   // ---------------- HYTTEHJELPER. Start
 
+  const canHelperClick = useEffectEvent(() => eventHelperMultiplier > 0);
+
   useEffect(() => {
-    if (cabinHelperLevel <= 0) return;
-    if (cabinHelperClicksPerCycle <= 0) return;
-    if (cabinHelperVisualClicksPerCycle <= 0) return;
+    if (cabinHelperKosPerCycle <= 0 || cabinHelperVisualClicksPerCycle <= 0) return;
 
     const helperTimer = setInterval(() => {
-      const totalKosFromHelper =
-        kosPerClick *
-        cabinHelperClickMultiplier *
-        cabinHelperClicksPerCycle *
-        waffleHelperFrenzyActualMultiplier *
-        eventHelperMultiplier;
-
       const visualClickCount = Math.min(
         18,
         Math.max(
@@ -925,21 +1127,16 @@ function App() {
         ),
       );
 
-      const kosPerVisualClick = totalKosFromHelper / visualClickCount;
+      const kosPerVisualClick = cabinHelperKosPerCycle / visualClickCount;
 
-      runAutoClickSequence(visualClickCount, kosPerVisualClick);
+      runAutoClickSequence(visualClickCount, kosPerVisualClick, () => canHelperClick());
     }, GAME_BALANCE.upgrades.cabinHelper.intervalMs);
 
     return () => clearInterval(helperTimer);
   }, [
-    cabinHelperLevel,
-    cabinHelperClicksPerCycle,
+    cabinHelperKosPerCycle,
     cabinHelperVisualClicksPerCycle,
-    cabinHelperClickMultiplier,
-    kosPerClick,
-    waffleHelperFrenzyActualMultiplier,
     waffleHelperFrenzyVisualExtraClicks,
-    eventHelperMultiplier,
     runAutoClickSequence,
   ]);
 
@@ -1043,6 +1240,21 @@ function App() {
     if (eventTimeRemaining <= 0) {
       const completedEventId = activeEventId;
 
+      if (completedEventId === "wetWood") {
+        setWetWoodCompletions((count) => count + 1);
+      }
+
+      if (completedEventId === "neighborSmallTalk" || completedEventId === "knockingAtNight") {
+        lastNeighborVisitEndedAtRef.current = performance.now();
+      }
+
+      if (completedEventId === "firstSnow") {
+        winterStartedAtRef.current = performance.now();
+        setIsWinterStormPending(
+          Math.random() < GAME_BALANCE.winterSequence.snowstormArrivalChance,
+        );
+      }
+
       setCompletedEventIds((currentEventIds) => {
         if (currentEventIds.includes(completedEventId)) {
           return currentEventIds;
@@ -1130,7 +1342,7 @@ function App() {
   useEffect(() => {
     if (introEventStep !== "waitingForNeighbor") return;
     if (!hasWaffleIronAppeared) return;
-    if (isEventPlaying) return;
+    if (isEventSlotUnavailable) return;
 
     const neighborIntroTimer = setTimeout(() => {
       startEvent("neighborSmallTalk");
@@ -1138,7 +1350,11 @@ function App() {
     }, GAME_BALANCE.events.neighborSmallTalk.firstStartDelayAfterWaffleIronAppearsSeconds * 1000);
 
     return () => clearTimeout(neighborIntroTimer);
-  }, [hasWaffleIronAppeared, introEventStep, isEventPlaying]);
+  }, [
+    hasWaffleIronAppeared,
+    introEventStep,
+    isEventSlotUnavailable,
+  ]);
 
   useEffect(() => {
     if (introEventStep !== "quietAfterNeighbor") return;
@@ -1155,7 +1371,7 @@ function App() {
   useEffect(() => {
     if (introEventStep !== "waitingForMooseNight") return;
     if (timeOfDay !== "night") return;
-    if (isEventPlaying) return;
+    if (isEventSlotUnavailable) return;
 
     const mooseIntroTimer = setTimeout(() => {
       startEvent("moose");
@@ -1163,7 +1379,7 @@ function App() {
     }, GAME_BALANCE.introSequence.mooseStartDelayAfterNightSeconds * 1000);
 
     return () => clearTimeout(mooseIntroTimer);
-  }, [introEventStep, isEventPlaying, timeOfDay]);
+  }, [introEventStep, isEventSlotUnavailable, timeOfDay]);
 
   useEffect(() => {
     if (introEventStep !== "quietAfterMoose") return;
@@ -1181,16 +1397,10 @@ function App() {
     ? {
         type: activeEventConfig.type,
         icon: activeEventConfig.icon,
-        iconSrc:
-          "iconSrc" in activeEventConfig
-            ? activeEventConfig.iconSrc
-            : undefined,
+        iconSrc: activeEventConfig.iconSrc,
         title: activeEventConfig.title,
         effectText: getEventEffectText(activeEventConfig),
-        flavorText:
-          "flavorText" in activeEventConfig
-            ? activeEventConfig.flavorText
-            : undefined,
+        flavorText: activeEventConfig.flavorText,
         timeRemaining: visibleEventTimeRemaining,
         duration: debugEvent?.durationSeconds ?? getEventDurationSeconds(activeEventConfig),
         theme: activeEventConfig.theme,
@@ -1210,6 +1420,7 @@ function App() {
         icon: upgrade.evolution.icon,
         iconSrc: upgrade.evolution.iconSrc,
         effectText: upgrade.evolution.effectText,
+        flavorText: upgrade.evolution.flavorText,
         level: Math.max(0, upgrade.level - upgrade.evolution.levelOffset),
         maxLevel: upgrade.evolution.maxLevel,
       };
@@ -1224,12 +1435,19 @@ function App() {
       };
     }
 
+    if (upgrade.id === "bookcase") {
+      return {
+        ...displayUpgrade,
+        effectText: `Gir Kos/sek, med ${bookcaseNightBonusPercent} % ekstra fra Bokhylla om natten.`,
+      };
+    }
+
     return displayUpgrade;
   });
 
   useEffect(() => {
     if (!isRandomEventsUnlocked) return;
-    if (isEventPlaying) return;
+    if (isEventSlotUnavailable) return;
     if (activeWaffle || waffleBonusTimeRemaining > 0) return;
     if (pendingPriorityEventId) return;
 
@@ -1243,11 +1461,17 @@ function App() {
       const ownedPermanentUpgradeIds = permanentUpgrades
         .filter((upgrade) => upgrade.isOwned)
         .map((upgrade) => upgrade.id);
+      const lastNeighborVisitEndedAt = lastNeighborVisitEndedAtRef.current;
 
       const nextEventId = getRandomEventId({
         isNight: isNightRef.current,
+        isWinter,
         lastEventId,
         ownedPermanentUpgradeIds,
+        completedEventIds,
+        secondsSinceNeighborVisit: lastNeighborVisitEndedAt === null
+          ? undefined
+          : (performance.now() - lastNeighborVisitEndedAt) / 1000,
       });
 
       if (!nextEventId) return;
@@ -1258,11 +1482,13 @@ function App() {
     return () => clearTimeout(randomEventTimer);
   }, [
     isRandomEventsUnlocked,
-    isEventPlaying,
+    isEventSlotUnavailable,
+    isWinter,
     activeWaffle,
     pendingPriorityEventId,
     lastEventId,
     permanentUpgrades,
+    completedEventIds,
     waffleBonusTimeRemaining,
   ]);
 
@@ -1276,13 +1502,15 @@ function App() {
 
   return (
     <main
-      className={`game game--${timeOfDay} ${
-        waffleBonusTimeRemaining > 0 ? "game--waffle-bonus" : ""
-      }`}
+      className={`game game--${displayTimeOfDay}`}
+      style={{ "--winter-shade": isWinter ? 1 : (firstSnowProgress ?? 0) } as CSSProperties}
     >
+      <Aurora isActive={isAuroraActive} />
+      <StarrySky isActive={isStarrySkyActive} />
       <TopBar
         kos={kos}
         kosPerSecond={kosPerSecond}
+        breakfastReward={breakfastReward}
         showDebugControls={isDebugMode}
         kosPerSecondStatus={kosPerSecondStatus}
         kosPerSecondStatusIcon={kosPerSecondStatusIcon}
@@ -1304,26 +1532,52 @@ function App() {
         />
       )}
 
+      {visibleEventId === "flies" && (
+        <CabinFlies
+          key={debugEvent?.runNumber ?? "game"}
+          area="screen"
+          timeRemaining={visibleEventTimeRemaining}
+        />
+      )}
+
       <section className="game-area">
-        <div
-          className={`day-night-indicator day-night-indicator--${timeOfDay}`}
-        >
-          {isNight
-            ? `🌙 Nattbonus aktiv: +${Number(
-                (currentNightBonus * 100).toFixed(1),
-              )}% Kos/sek`
-            : "☀️ Dagtid: normal kos"}
+        <div className="cabin-indicators">
+          <div className={`day-night-indicator day-night-indicator--${displayTimeOfDay}`}>
+            {isManualKosOnly
+              ? "Passiv Kos på pause"
+              : displayTimeOfDay === "night"
+              ? `🌙 Nattbonus aktiv: +${Number(
+                  (effectiveNightBonus * 100).toFixed(1),
+                )}% Kos/sek`
+              : "☀️ Dagtid: normal kos"}
+            {isBookcaseNightBonusActive && (
+              <div className="bookcase-night-bonus">
+                Bokhyllas nattbonus: +{bookcaseNightBonusPercent} %
+              </div>
+            )}
+          </div>
+          {isWaffleBonusActive && <div className="waffle-bonus-indicator">Vaffelbonus</div>}
         </div>
 
         <section className="left-side">
           <CabinArea
+            loadWinterImage={isFirstSnowPending || isWinter || isDebugMode}
+            winterImageOpacity={winterCabinOpacity}
+            showChimneySmoke={fireplaceLevel > 0}
             kosPerClick={kosPerClick}
             onCabinClick={handleCabinClick}
             autoClickers={autoClickers}
-            activeWaffle={activeWaffle}
+            activeWaffle={isManualKosOnly ? null : activeWaffle}
             onWaffleClick={handleWaffleClick}
+            isWaffleBonusActive={isWaffleBonusActive}
             isWaffleHelperFrenzyActive={isWaffleHelperFrenzyActive}
           >
+            {visibleEventId === "flies" && (
+              <CabinFlies
+                key={debugEvent?.runNumber ?? "game"}
+                timeRemaining={visibleEventTimeRemaining}
+              />
+            )}
             {visibleEventId === "hikers" && (
               <HikerTrails key={debugEvent?.runNumber ?? "game"} />
             )}
@@ -1332,9 +1586,11 @@ function App() {
           <CabinTraits permanentUpgrades={permanentUpgrades} />
 
           <EventCard
-            isCabinCold={isCabinCold && !isDebugEventActive}
+            isCabinCold={isCabinCold && !isEventPlaying}
             activeEvent={activeEvent}
+            isShaking={isKnocking}
           >
+            {visibleEventId === "wetWood" && <WetWoodDrips />}
             {visibleEventId === "neighborSmallTalk" && visibleNeighborVisit && (
               <NeighborSpeech
                 key={debugEvent?.runNumber ?? "game"}
@@ -1343,10 +1599,16 @@ function App() {
                 timeRemaining={visibleEventTimeRemaining}
               />
             )}
+            {knockingElapsedSeconds >= knockingAtNight.revealAtSeconds && (
+              <NeighborSpeechBubble isEnding={visibleEventTimeRemaining <= 1}>
+                {knockingAtNight.dialogue}
+              </NeighborSpeechBubble>
+            )}
           </EventCard>
         </section>
 
         <RainEffect isActive={visibleEventId === "rain"} />
+        <SnowstormEffect isActive={visibleEventId === "snowstorm"} />
 
         <UpgradesPanel
           upgrades={visibleUpgradesForDisplay}
@@ -1358,6 +1620,7 @@ function App() {
           showPermanentUpgrades={visiblePermanentUpgrades.length > 0}
         />
       </section>
+      <SnowEffect progress={firstSnowProgress} />
     </main>
   );
 }

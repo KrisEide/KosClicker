@@ -1,13 +1,17 @@
+import type { CSSProperties } from "react";
 import { GAME_BALANCE } from "../../data/gameBalance";
 import type { EventId } from "../../game/eventDirector";
 import { formatKos } from "../../utils/formatKos";
+import breakfastIcon from "../../act2/frokostTallerken.png";
 import "./TopBar.css";
 
 const debugEventIds = Object.keys(GAME_BALANCE.events) as EventId[];
+const rewardFormatter = new Intl.NumberFormat("nb-NO");
 
 type TopBarProps = {
   kos: number;
   kosPerSecond: number;
+  breakfastReward: number | null;
   showDebugControls: boolean;
   onDebugAddKos: () => void;
   onDebugAutoClickBurst: () => void;
@@ -22,6 +26,7 @@ type TopBarProps = {
 export function TopBar({
   kos,
   kosPerSecond,
+  breakfastReward,
   showDebugControls,
   kosPerSecondStatus,
   kosPerSecondStatusIcon,
@@ -95,10 +100,12 @@ export function TopBar({
       )}
 
       <div className="top-bar__stats">
-        <p>
-          <span>Kos<span className="top-bar__colon">:</span></span>{" "}
-          <span className="kos-value">{formatKos(kos)}</span>
-        </p>
+        <div className="top-bar__kos">
+          <p>
+            <span>Kos<span className="top-bar__colon">:</span></span>{" "}
+            <span className="kos-value">{formatKos(kos)}</span>
+          </p>
+        </div>
 
         <p className={`kos-per-second kos-per-second--${kosPerSecondStatus}`}>
           <span>Kos/sek<span className="top-bar__colon">:</span></span>{" "}
@@ -117,6 +124,25 @@ export function TopBar({
             </span>
           )}
         </p>
+        <div className="top-bar__breakfast-reward" role="status">
+          {breakfastReward !== null && (
+            <div
+              className="breakfast-reward"
+              style={
+                {
+                  "--breakfast-reward-hold": `${GAME_BALANCE.upgrades.breakfast.rewardDisplayDurationMs}ms`,
+                  "--breakfast-reward-fade-out": `${GAME_BALANCE.upgrades.breakfast.rewardFadeOutDurationMs}ms`,
+                } as CSSProperties
+              }
+            >
+              <img className="breakfast-reward__icon" src={breakfastIcon} alt="" />
+              <div className="breakfast-reward__text">
+                <strong>+{rewardFormatter.format(breakfastReward)} Kos</strong>
+                <span>Hyttefrokost</span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

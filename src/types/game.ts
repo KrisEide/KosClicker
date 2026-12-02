@@ -1,4 +1,8 @@
-export type UpgradeUnlockStage = "start" | "afterCabinWarm" | "later";
+export type UpgradeUnlockStage =
+  | "start"
+  | "afterCabinWarm"
+  | "afterFirstSnow"
+  | "later";
 
 export type Upgrade = {
   id: string;
@@ -7,6 +11,7 @@ export type Upgrade = {
   iconSrc?: string;
   level: number;
   effectText: string;
+  flavorText?: string;
   tooltipDetailText?: string;
   nextCost: number;
   maxLevel?: number;
@@ -23,6 +28,7 @@ export type Upgrade = {
     icon: string;
     iconSrc?: string;
     effectText: string;
+    flavorText?: string;
 
     maxLevel: number;
     levelOffset: number;
@@ -52,6 +58,7 @@ export type PermanentUpgrade = {
 };
 
 export type EventTheme = {
+  dark?: boolean;
   borderColor: string;
   backgroundTop: string;
   backgroundBottom: string;
@@ -77,6 +84,7 @@ export type GameEvent = {
   flavorText?: string;
 
   randomWeight?: number;
+  randomAfterFirstCompletion?: boolean;
 
   randomWeightOverrides?: readonly {
     permanentUpgradeId: string;
@@ -94,12 +102,18 @@ export type GameEvent = {
   }[];
 
   onlyAtNight?: boolean;
+  onlyDuringDay?: boolean;
+  onlyInWinter?: boolean;
   requiredPermanentUpgradeId?: string;
+  minimumSecondsSinceNeighborVisit?: number;
 
   firstStartDelayAfterDaySeconds?: number;
   firstStartDelayAfterWaffleIronAppearsSeconds?: number;
 
   effects: {
+    manualKosOnly?: boolean;
+    kosGainMultiplier?: number;
+    nightBonusMultiplier?: number;
     kosPerSecondBonus?: number;
     kosPerSecondBonusOverrides?: readonly {
       permanentUpgradeId: string;
@@ -109,6 +123,8 @@ export type GameEvent = {
     directKosChange?: number;
     clickMultiplier?: number;
     helperMultiplier?: number;
+    campfireMultiplier?: number;
+    fireplaceMultiplier?: number;
 
     kosPerSecondBonusByUpgradeLevel?: {
       upgradeId: string;

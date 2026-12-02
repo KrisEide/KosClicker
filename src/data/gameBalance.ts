@@ -13,11 +13,25 @@ export const GAME_BALANCE = {
     introPhaseLengthMs: 100_000,
     dayLengthMs: 180_000,
     nightLengthMs: 120_000,
+    dawnDisplayDelayMs: 7_000,
   },
   introSequence: {
     nightDelayAfterNeighborSeconds: 30,
     mooseStartDelayAfterNightSeconds: 8,
     normalEventsDelayAfterMooseSeconds: 20,
+  },
+  winterSequence: {
+    snowstormArrivalChance: 0.12,
+    knockingAtNight: {
+      knockAtSeconds: [1, 3, 6, 8, 10, 13, 15, 19, 21, 23] as readonly number[],
+      revealAtSeconds: 25,
+      dialogue: "Hallo, er du våken? Det er Jensen her. Jeg kom plutselig på noe jeg glemte å fortelle deg.",
+    },
+    wetWood: {
+      requiredCampfireLevel: 3,
+      firstDelaySeconds: 90,
+      minimumWinterSeconds: 300,
+    },
   },
   nightBonus: 0.15,
 
@@ -71,6 +85,7 @@ export const GAME_BALANCE = {
       icon: "🧍",
       iconSrc: naboIcon,
       type: "negative",
+      onlyDuringDay: true,
       randomWeight: 18,
       randomWeightOverrides: [
         {
@@ -228,6 +243,56 @@ export const GAME_BALANCE = {
       },
     },
 
+    starrySky: {
+      title: "Stjerneklar himmel",
+      icon: "✨",
+      type: "positive",
+      randomWeight: 18,
+      onlyAtNight: true,
+      durationSeconds: 60,
+      effectText: "Stjernene lyser opp natta. Dobbel nattbonus.",
+      effects: {
+        nightBonusMultiplier: 2,
+      },
+      theme: {
+        dark: true,
+        borderColor: "#686eaa",
+        backgroundTop: "#2d375d",
+        backgroundBottom: "#1b223c",
+        iconTint: "#424d78",
+        textColor: "#dde5fc",
+        timerColor: "#e6ebff",
+        progressBackground: "#495678",
+        progressStart: "#98a9ee",
+        progressEnd: "#d6e1ff",
+      },
+    },
+
+    northernLights: {
+      title: "Nordlys",
+      icon: "🌌",
+      type: "positive",
+      randomWeight: 7,
+      onlyAtNight: true,
+      durationSeconds: 60,
+      effectText: "Nordlyset danser over hytta. Du får dobbelt så mye Kos.",
+      effects: {
+        kosGainMultiplier: 2,
+      },
+      theme: {
+        dark: true,
+        borderColor: "#5b9d93",
+        backgroundTop: "#203e4b",
+        backgroundBottom: "#182633",
+        iconTint: "#315367",
+        textColor: "#d7eee8",
+        timerColor: "#dcf9f0",
+        progressBackground: "#39585b",
+        progressStart: "#5ca696",
+        progressEnd: "#b7e7c7",
+      },
+    },
+
     hikers: {
       title: "TURGÅERE PÅ TOMTA",
       icon: "🥾",
@@ -286,6 +351,113 @@ export const GAME_BALANCE = {
         nightBackgroundBottom: "rgba(42, 40, 25, 0.96)",
       },
     },
+    firstSnow: {
+      title: "De første snøfnuggene",
+      icon: "❄️",
+      type: "positive",
+      durationSeconds: 80,
+      effectText: "Årets første snø daler ned over hytta.",
+      effects: {},
+      theme: {
+        borderColor: "rgba(92, 137, 176, 0.28)",
+        backgroundTop: "rgba(249, 252, 255, 0.98)",
+        backgroundBottom: "rgba(226, 239, 249, 0.97)",
+        iconTint: "rgba(199, 225, 245, 0.65)",
+        textColor: "rgba(47, 87, 123, 0.95)",
+        timerColor: "rgba(50, 92, 127, 0.90)",
+        progressBackground: "rgba(74, 111, 150, 0.15)",
+        progressStart: "rgba(94, 151, 197, 0.92)",
+        progressEnd: "rgba(127, 180, 221, 0.96)",
+        nightBorderColor: "rgba(153, 199, 230, 0.28)",
+        nightBackgroundTop: "rgba(49, 73, 96, 0.98)",
+        nightBackgroundBottom: "rgba(35, 53, 74, 0.97)",
+      },
+    },
+    snowstorm: {
+      title: "SNØSTORM",
+      icon: "🌨️",
+      type: "negative",
+      randomWeight: 16,
+      onlyInWinter: true,
+      durationSeconds: 60,
+      effectText: "Bålkos og Hyttehjelper tar pause.",
+      effects: {
+        campfireMultiplier: 0,
+        helperMultiplier: 0,
+      },
+      theme: {
+        borderColor: "rgba(66, 100, 133, 0.38)",
+        backgroundTop: "rgba(235, 244, 250, 0.98)",
+        backgroundBottom: "rgba(180, 201, 219, 0.98)",
+        iconTint: "rgba(211, 231, 248, 0.68)",
+        textColor: "rgba(44, 77, 108, 0.96)",
+        timerColor: "rgba(43, 70, 99, 0.94)",
+        progressBackground: "rgba(48, 88, 124, 0.18)",
+        progressStart: "rgba(65, 108, 145, 0.94)",
+        progressEnd: "rgba(126, 172, 209, 0.96)",
+        nightBorderColor: "rgba(139, 180, 214, 0.36)",
+        nightBackgroundTop: "rgba(53, 76, 104, 0.98)",
+        nightBackgroundBottom: "rgba(30, 46, 66, 0.98)",
+      },
+    },
+    wetWood: {
+      title: "VÅT VED",
+      icon: "🪵",
+      type: "negative",
+      randomWeight: 28,
+      randomWeightOverrides: [
+        { permanentUpgradeId: "woodshed", randomWeight: 0 },
+      ],
+      randomAfterFirstCompletion: true,
+      onlyInWinter: true,
+      durationSeconds: 45,
+      effectText: "Veden er for våt til å få fyr i peisen eller bålet.",
+      effects: {
+        fireplaceMultiplier: 0,
+        campfireMultiplier: 0,
+      },
+      theme: {
+        borderColor: "rgba(65, 108, 135, 0.44)",
+        backgroundTop: "rgba(233, 244, 251, 0.99)",
+        backgroundBottom: "rgba(183, 208, 223, 0.99)",
+        iconTint: "rgba(206, 226, 238, 0.78)",
+        textColor: "rgba(38, 75, 101, 0.97)",
+        timerColor: "rgba(35, 78, 111, 0.96)",
+        progressBackground: "rgba(48, 88, 117, 0.21)",
+        progressStart: "rgba(58, 105, 139, 0.94)",
+        progressEnd: "rgba(114, 162, 189, 0.96)",
+        nightBorderColor: "rgba(135, 177, 203, 0.42)",
+        nightBackgroundTop: "rgba(58, 83, 104, 0.98)",
+        nightBackgroundBottom: "rgba(37, 54, 72, 0.98)",
+      },
+    },
+    knockingAtNight: {
+      title: "Merkelige bankelyder i natten",
+      icon: "🚪",
+      type: "negative",
+      randomWeight: 3,
+      onlyAtNight: true,
+      onlyInWinter: true,
+      minimumSecondsSinceNeighborVisit: 300,
+      durationSeconds: 35,
+      effectText: "Hele hytta holder pusten. All Kos står stille.",
+      effects: {
+        manualKosOnly: true,
+        clickMultiplier: 0.15,
+      },
+      theme: {
+        dark: true,
+        borderColor: "#54576c",
+        backgroundTop: "#242532",
+        backgroundBottom: "#101118",
+        iconTint: "#303142",
+        textColor: "#dad9e7",
+        timerColor: "#e4ddf3",
+        progressBackground: "#49495f",
+        progressStart: "#8d85b1",
+        progressEnd: "#c5b5dc",
+      },
+    },
   } satisfies Record<string, GameEvent>,
 
   // ----- PERMANENT UPGRADES -----
@@ -322,12 +494,38 @@ export const GAME_BALANCE = {
     },
 
     troll: {
-      cost: 1_000_000,
+      cost: 500_000,
       unlockKos: 80_000,
+      firstSnowDelaySeconds: 10,
     },
 
     binoculars: {
       cost: 40_000,
+    },
+
+    deckOfCards: {
+      cost: 85_000,
+    },
+
+    book: {
+      cost: 100_000,
+      unlockDelayAfterFirstSnowSeconds: 420,
+    },
+
+    woolBlanket: {
+      cost: 120_000,
+      requiredBookcaseLevel: 6,
+      bookcaseNightMultiplier: 2,
+    },
+
+    grillSausages: {
+      cost: 650_000,
+      campfireMultiplier: 2,
+    },
+
+    woodshed: {
+      cost: 150_000,
+      requiredWetWoodCompletions: 5,
     },
   },
 
@@ -435,6 +633,41 @@ export const GAME_BALANCE = {
       xMaxPercent: 72,
       yMinPercent: 20,
       yMaxPercent: 62,
+    },
+    boardGames: {
+      levelCosts: [
+        12_000, 16_000, 22_000, 30_000, 50_000, 75_000, 110_000, 165_000,
+        240_000, 350_000,
+      ],
+      kosPerSecondByLevel: [12, 14, 18, 24, 32, 45, 60, 80, 110, 150],
+    },
+    bookcase: {
+      levelCosts: [
+        15_000, 20_000, 28_000, 38_000, 52_000, 75_000, 105_000, 150_000,
+        210_000, 300_000,
+      ],
+      kosPerSecondByLevel: [30, 36, 44, 55, 68, 84, 105, 130, 160, 200],
+      nightMultiplier: 1.5,
+    },
+    breakfast: {
+      levelCosts: [
+        12_000, 16_000, 20_000, 28_000, 36_000, 60_000, 85_000, 115_000,
+        160_000, 220_000,
+      ],
+      kosPerSecondByLevel: [21, 28, 35, 49, 63, 84, 105, 133, 175, 224],
+      morningKosByLevel: [
+        2_700, 3_600, 4_500, 6_300, 8_100, 10_800, 13_500, 17_100, 22_500,
+        28_800,
+      ],
+      rewardDisplayDurationMs: 13_000,
+      rewardFadeOutDurationMs: 700,
+    },
+    campfire: {
+      levelCosts: [
+        18_000, 24_000, 30_000, 36_000, 45_000, 70_000, 100_000, 145_000,
+        200_000, 280_000,
+      ],
+      kosPerSecondByLevel: [42, 56, 70, 84, 105, 126, 161, 196, 245, 315],
     },
   },
 } as const;

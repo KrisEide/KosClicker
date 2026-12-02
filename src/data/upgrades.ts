@@ -8,6 +8,9 @@ import vindulysIcon from "../assets/icons/vindulys.png";
 import hyttehjelperIcon from "../assets/icons/hyttehjelper.png";
 import storPeisIcon from "../assets/icons/storpeis.png";
 import kakaoIcon from "../assets/icons/kakao.png";
+import breakfastIcon from "../act2/frokosttallerken2.png";
+import campfireIcon from "../act2/bål.png";
+import bookcaseIcon from "../act2/bokhylle.png";
 
 export const startingUpgrades: Upgrade[] = [
   {
@@ -17,6 +20,7 @@ export const startingUpgrades: Upgrade[] = [
     iconSrc: peisIcon,
     level: 0,
     effectText: "Gir Kos/sek.",
+    flavorText: "Litt ved i peisen gjør snart den kalde hytta god og varm.",
     nextCost: GAME_BALANCE.upgrades.fireplace.levelCosts[0],
     maxLevel: GAME_BALANCE.upgrades.fireplace.baseMaxLevel,
     unlockStage: "start",
@@ -26,6 +30,7 @@ export const startingUpgrades: Upgrade[] = [
       icon: "♨️",
       iconSrc: storPeisIcon,
       effectText: "Gir mer Kos/sek og gjør 'Knitrende peiskos' hendelse bedre.",
+      flavorText: "En stor, knitrende peis som sprer varme til hele hytta.",
       maxLevel: GAME_BALANCE.upgrades.fireplace.largeFireplaceMaxLevel,
       levelOffset: GAME_BALANCE.upgrades.fireplace.baseMaxLevel,
       unlockNextCost:
@@ -41,6 +46,8 @@ export const startingUpgrades: Upgrade[] = [
     iconSrc: kaffeIcon,
     level: 0,
     effectText: "Øker Kos per klikk.",
+    flavorText:
+      "En kopp nytraktet kaffe er den perfekte starten på en rolig hyttemorgen.",
     nextCost: GAME_BALANCE.upgrades.coffee.levelCosts[0],
     maxLevel: GAME_BALANCE.upgrades.coffee.baseMaxLevel,
     unlockStage: "afterCabinWarm",
@@ -50,6 +57,7 @@ export const startingUpgrades: Upgrade[] = [
       icon: "🍫",
       iconSrc: kakaoIcon,
       effectText: "Øker Kos per klikk.",
+      flavorText: "En kopp varm kakao varmer godt etter en lang dag ute.",
       maxLevel: GAME_BALANCE.upgrades.coffee.cocoaMaxLevel,
       levelOffset: GAME_BALANCE.upgrades.coffee.baseMaxLevel,
       unlockNextCost:
@@ -65,6 +73,7 @@ export const startingUpgrades: Upgrade[] = [
     iconSrc: stearinlysIcon,
     level: 0,
     effectText: "Gir mer Kos/sek.",
+    flavorText: "Med levende lys blir hytta lunere og kveldene enda koseligere.",
     nextCost: GAME_BALANCE.upgrades.candle.levelCosts[0],
     maxLevel: 10,
     unlockStage: "afterCabinWarm",
@@ -74,6 +83,8 @@ export const startingUpgrades: Upgrade[] = [
       icon: "🌙🕯️",
       iconSrc: vindulysIcon,
       effectText: "Gir mer Kos/sek og øker nattbonusen.",
+      flavorText:
+        "Når mørket senker seg, skaper lysene i vinduene en lun og trygg stemning.",
       maxLevel: GAME_BALANCE.upgrades.candle.windowCandlesMaxLevel,
       levelOffset: GAME_BALANCE.upgrades.candle.baseMaxLevel,
       unlockNextCost:
@@ -89,6 +100,7 @@ export const startingUpgrades: Upgrade[] = [
     iconSrc: hyttehjelperIcon,
     level: 0,
     effectText: "Klikker automatisk på hytta.",
+    flavorText: "En god venn som aldri drar på hyttetur uten verktøykassa.",
     nextCost: GAME_BALANCE.upgrades.cabinHelper.levelCosts[0],
     maxLevel: 10,
     unlockStage: "afterCabinWarm",
@@ -104,9 +116,59 @@ export const startingUpgrades: Upgrade[] = [
     icon: "🧇",
     level: 0,
     effectText: "Øker sjansen for at Vaffel dukker opp på hytta.",
+    flavorText: "Duften av nystekte vafler er et sikkert tegn på ekte hyttekos.",
     nextCost: GAME_BALANCE.upgrades.waffle.levelCosts[0],
     maxLevel: 10,
     unlockStage: "afterCabinWarm",
     requiredPermanentUpgradeId: "waffleIron",
+  },
+  {
+    id: "boardGames",
+    name: "Brettspill",
+    icon: "🎲",
+    level: 0,
+    effectText: "Gir mer Kos/sek.",
+    flavorText: "Med et brettspill på bordet blir man gjerne sittende litt lenger.",
+    nextCost: GAME_BALANCE.upgrades.boardGames.levelCosts[0],
+    maxLevel: GAME_BALANCE.upgrades.boardGames.levelCosts.length,
+    unlockStage: "afterFirstSnow",
+    requiredPermanentUpgradeId: "deckOfCards",
+  },
+  {
+    id: "breakfast",
+    name: "Hyttefrokost",
+    icon: "🍳",
+    iconSrc: breakfastIcon,
+    level: 0,
+    effectText: "Gir mer Kos/sek og ekstra Kos når dagen begynner.",
+    flavorText: "En god frokost med alt som hører til, og ingen grunn til å skynde seg.",
+    nextCost: GAME_BALANCE.upgrades.breakfast.levelCosts[0],
+    maxLevel: GAME_BALANCE.upgrades.breakfast.levelCosts.length,
+    unlockStage: "afterFirstSnow",
+  },
+  {
+    id: "campfire",
+    name: "Bålkos",
+    icon: "🔥",
+    iconSrc: campfireIcon,
+    level: 0,
+    effectText: "Gir mer Kos/sek både dag og natt.",
+    flavorText: "Et knitrende bål gjør det godt å sitte ute, selv i vinterkulda.",
+    nextCost: GAME_BALANCE.upgrades.campfire.levelCosts[0],
+    maxLevel: GAME_BALANCE.upgrades.campfire.levelCosts.length,
+    unlockStage: "afterFirstSnow",
+  },
+  {
+    id: "bookcase",
+    name: "Bokhylla",
+    icon: "📚",
+    iconSrc: bookcaseIcon,
+    level: 0,
+    effectText: "Gir Kos/sek, med ekstra Kos fra Bokhylla om natten.",
+    flavorText: "Med bøker, blader og tegneserier i hyllene er det lett å glemme både tid og sted.",
+    nextCost: GAME_BALANCE.upgrades.bookcase.levelCosts[0],
+    maxLevel: GAME_BALANCE.upgrades.bookcase.levelCosts.length,
+    unlockStage: "afterFirstSnow",
+    requiredPermanentUpgradeId: "book",
   },
 ];

@@ -1,7 +1,18 @@
+@property --winter-shade {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 .game {
   height: 100vh;
   overflow: hidden;
   background:
+    linear-gradient(
+      180deg,
+      rgb(194 210 224 / var(--winter-shade)),
+      rgb(163 181 199 / var(--winter-shade))
+    ),
     radial-gradient(circle at top, rgba(255, 255, 255, 0.85), transparent 45%),
     #f7f2e8;
 }
@@ -24,6 +35,7 @@
 
 .game {
   transition:
+    --winter-shade 1s linear,
     background 3000ms ease-in-out,
     color 3000ms ease-in-out;
 }
@@ -59,11 +71,14 @@
   color: #183247;
 }
 
-.day-night-indicator {
+.cabin-indicators {
   position: absolute;
   left: 20px;
   top: 30px;
   z-index: 10;
+}
+
+.day-night-indicator {
   padding: 5px 11px;
   border-radius: 999px;
   font-size: 1rem;
@@ -79,72 +94,25 @@
   border-color: rgba(255, 219, 143, 0.45);
 }
 
-/* vaffel effekt */
-
-.game--waffle-bonus {
-  position: relative;
-  isolation: isolate;
+.bookcase-night-bonus {
+  margin-top: 5px;
+  font-size: 0.85em;
 }
 
-.game--waffle-bonus::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-
+.waffle-bonus-indicator {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  padding: 2px 8px;
+  border: 1px solid #d39d43;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff0c5, #f4d18a);
+  color: #583910;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.15;
+  box-shadow: 0 0 12px rgba(246, 177, 62, 0.32);
   pointer-events: none;
-
-  background:
-    radial-gradient(
-      circle at 0% 50%,
-      rgba(255, 173, 32, 0.36),
-      rgba(184, 101, 10, 0.22) 20%,
-      transparent 42%
-    ),
-    radial-gradient(
-      circle at 100% 50%,
-      rgba(255, 189, 45, 0.38),
-      rgba(184, 101, 10, 0.24) 20%,
-      transparent 42%
-    ),
-    radial-gradient(
-      circle at 50% 0%,
-      rgba(255, 213, 88, 0.24),
-      rgba(196, 119, 14, 0.18) 18%,
-      transparent 38%
-    ),
-    radial-gradient(
-      circle at 50% 100%,
-      rgba(255, 171, 31, 0.28),
-      rgba(166, 87, 7, 0.2) 20%,
-      transparent 40%
-    ),
-    radial-gradient(
-      circle at 50% 48%,
-      rgba(255, 222, 128, 0.035),
-      transparent 34%
-    ),
-    url("./assets/icons/vaffelduk.webp");
-
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat,
-    repeat;
-  background-size: auto, auto, auto, auto, auto, 420px 420px;
-  background-position: center, center, center, center, center, top left;
-
-  animation: waffleBonusGoldGlow 4.5s ease-in-out infinite;
-}
-
-@keyframes waffleBonusGoldGlow {
-  0%,
-  100% {
-    opacity: 0.52;
-    filter: saturate(1.15);
-  }
-
-  50% {
-    opacity: 0.68;
-    filter: saturate(1.35);
-  }
 }
 
 /* Andre skjermer */
@@ -230,15 +198,22 @@
     width: auto;
   }
 
-  .day-night-indicator {
+  .cabin-indicators {
     position: relative;
     inset: auto;
     justify-self: start;
     max-width: 100%;
     margin-inline-start: max(0px, calc((100% - var(--mobile-column-width)) / 2));
+  }
+
+  .day-night-indicator {
     padding: 4px 9px;
     font-size: 0.82rem;
     line-height: 1.15;
+  }
+
+  .waffle-bonus-indicator {
+    font-size: 0.75rem;
   }
 
   .left-side {
@@ -252,5 +227,13 @@
   .upgrades-panel {
     width: 100%;
     max-width: var(--mobile-column-width);
+  }
+}
+
+@media (max-width: 359px) {
+  .waffle-bonus-indicator {
+    position: static;
+    width: max-content;
+    margin-top: 6px;
   }
 }
