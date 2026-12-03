@@ -23,6 +23,7 @@ type CabinAreaProps = {
     id: number;
     xPercent: number;
     yPercent: number;
+    visualDurationMs: number;
   }[];
   activeWaffle: {
     id: number;
@@ -181,6 +182,7 @@ export function CabinArea({
               style={{
                 left: `${clicker.xPercent}%`,
                 top: `${clicker.yPercent}%`,
+                animationDuration: `${clicker.visualDurationMs}ms`,
               }}
               aria-hidden="true"
             >

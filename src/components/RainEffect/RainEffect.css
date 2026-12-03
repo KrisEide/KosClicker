@@ -1,7 +1,7 @@
 .rain-effect {
   --rain-fade-out: 2s;
-  --rain-fine-color: rgba(86, 128, 151, 0.38);
-  --rain-near-color: rgba(86, 128, 151, 0.54);
+  --rain-fine-color: color-mix(in srgb, rgb(86 128 151 / 0.38), rgb(170 203 221 / 0.42) var(--night-mix, 0%));
+  --rain-near-color: color-mix(in srgb, rgb(86 128 151 / 0.54), rgb(190 219 233 / 0.58) var(--night-mix, 0%));
 
   position: absolute;
   /* Extend behind the top bar by its height, accounting for the game area's scale. */
@@ -23,11 +23,6 @@
   transition:
     opacity 1s ease-in-out,
     visibility 0s;
-}
-
-.game--night .rain-effect {
-  --rain-fine-color: rgba(170, 203, 221, 0.42);
-  --rain-near-color: rgba(190, 219, 233, 0.58);
 }
 
 .rain-effect::before,

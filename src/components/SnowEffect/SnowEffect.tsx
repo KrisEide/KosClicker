@@ -3,6 +3,7 @@ import "./SnowEffect.css";
 
 type SnowEffectProps = {
   progress: number | null;
+  behindPanels?: boolean;
 };
 
 type Snowflake = {
@@ -17,7 +18,7 @@ type Snowflake = {
 
 const SNOW_FADE_OUT_MS = 2_500;
 
-export function SnowEffect({ progress }: SnowEffectProps) {
+export function SnowEffect({ progress, behindPanels = false }: SnowEffectProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const updateSnow = useRef<((progress: number | null) => void) | null>(null);
 
@@ -142,7 +143,7 @@ export function SnowEffect({ progress }: SnowEffectProps) {
   return (
     <canvas
       ref={canvasRef}
-      className={`snow-effect${progress !== null ? " snow-effect--active" : ""}`}
+      className={`snow-effect${progress !== null ? " snow-effect--active" : ""}${behindPanels ? " snow-effect--behind-panels" : ""}`}
       style={{ "--snow-fade-out": `${SNOW_FADE_OUT_MS}ms` } as CSSProperties}
       aria-hidden="true"
     />

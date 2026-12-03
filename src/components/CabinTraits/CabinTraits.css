@@ -20,7 +20,10 @@
   font-size: 1.25rem;
   line-height: 1.1;
   font-weight: 800;
-  color: #193149;
+  color: color-mix(in srgb, #193149, #f7f2e8 var(--night-text-mix, 0%));
+  text-shadow:
+    0 1px 0 rgb(0 0 0 / calc(var(--night-shade, 0) * 0.35)),
+    0 0 8px rgb(255 214 140 / calc(var(--night-shade, 0) * 0.08));
 }
 
 .cabin-traits__list {
@@ -58,11 +61,12 @@
   display: block;
 }
 
-.game--night .cabin-traits h2 {
-  color: #f7f2e8;
-  text-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.35),
-    0 0 8px rgba(255, 214, 140, 0.08);
+.cabin-traits__icon img[data-icon="windowCandles"] {
+  scale: 1.14;
+}
+
+.cabin-traits__icon img[data-icon="cocoa"] {
+  scale: 1.45;
 }
 
 @media (max-width: 900px) {

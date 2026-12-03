@@ -13,10 +13,14 @@ export const GAME_BALANCE = {
     introPhaseLengthMs: 100_000,
     dayLengthMs: 180_000,
     nightLengthMs: 120_000,
+    winter: {
+      dayLengthMs: 180_000,
+      nightLengthMs: 120_000,
+    },
     dawnDisplayDelayMs: 7_000,
   },
   introSequence: {
-    nightDelayAfterNeighborSeconds: 30,
+    mooseWaitAfterNeighborSeconds: 30,
     mooseStartDelayAfterNightSeconds: 8,
     normalEventsDelayAfterMooseSeconds: 20,
   },
@@ -404,7 +408,7 @@ export const GAME_BALANCE = {
       title: "VÅT VED",
       icon: "🪵",
       type: "negative",
-      randomWeight: 28,
+      randomWeight: 42,
       randomWeightOverrides: [
         { permanentUpgradeId: "woodshed", randomWeight: 0 },
       ],
@@ -518,6 +522,11 @@ export const GAME_BALANCE = {
       bookcaseNightMultiplier: 2,
     },
 
+    cuckooClock: {
+      cost: 60_000,
+      requiredBreakfastLevel: 3,
+    },
+
     grillSausages: {
       cost: 650_000,
       campfireMultiplier: 2,
@@ -587,11 +596,9 @@ export const GAME_BALANCE = {
 
       intervalMs: 2_000,
 
-      clicksPerCycleByLevel: [0.8, 1.3, 1.9, 2.7, 3.7, 4.9, 6.3, 7.9, 9.7, 12],
-
-      visualClicksPerCycleByLevel: [1, 2, 3, 3, 4, 5, 5, 6, 7, 8],
-
-      level10ClickMultiplier: 2,
+      clicksPerCycleByLevel: [0.8, 1.3, 1.9, 2.7, 3.7, 4.9, 6.3, 7.8, 9.4, 11.2],
+      visualClicksPerCycleByLevel: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      visualDurationMs: 600,
     },
     waffle: {
       levelCosts: [

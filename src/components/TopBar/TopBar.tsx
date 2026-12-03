@@ -12,7 +12,9 @@ type TopBarProps = {
   kos: number;
   kosPerSecond: number;
   breakfastReward: number | null;
+  rainEventTitle: string;
   showDebugControls: boolean;
+  onDebugTitleClick: () => void;
   onDebugAddKos: () => void;
   onDebugAutoClickBurst: () => void;
   onDebugSpawnWaffle: () => void;
@@ -27,7 +29,9 @@ export function TopBar({
   kos,
   kosPerSecond,
   breakfastReward,
+  rainEventTitle,
   showDebugControls,
+  onDebugTitleClick,
   kosPerSecondStatus,
   kosPerSecondStatusIcon,
   kosPerSecondStatusIconSrc,
@@ -41,7 +45,7 @@ export function TopBar({
   return (
     <header className="top-bar">
       <div className="title-block">
-        <h1>Kos Clicker</h1>
+        <h1>K<span onClick={onDebugTitleClick}>o</span>s Clicker</h1>
         <p className="game-credit">Et spill av Kristoffer Eide</p>
       </div>
       {showDebugControls && (
@@ -82,7 +86,7 @@ export function TopBar({
             <option value="" disabled>Start hendelse …</option>
             {debugEventIds.map((eventId) => (
               <option key={eventId} value={eventId}>
-                {GAME_BALANCE.events[eventId].title}
+                {eventId === "rain" ? rainEventTitle : GAME_BALANCE.events[eventId].title}
               </option>
             ))}
           </select>

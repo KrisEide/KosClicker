@@ -1,8 +1,8 @@
 .snowstorm-effect {
   --storm-fade-out: 1.2s;
   --storm-snow-color: rgba(247, 253, 255, 0.96);
-  --storm-snow-edge: rgba(85, 124, 157, 0.38);
-  --storm-haze: rgba(231, 242, 251, 0.22);
+  --storm-snow-edge: color-mix(in srgb, rgb(85 124 157 / 0.38), rgb(178 218 245 / 0.46) var(--night-mix, 0%));
+  --storm-haze: color-mix(in srgb, rgb(231 242 251 / 0.22), rgb(112 152 185 / 0.24) var(--night-mix, 0%));
 
   position: absolute;
   inset: calc(-96px / var(--game-scale, 1)) 0 0;
@@ -21,11 +21,6 @@
   opacity: 1;
   visibility: visible;
   transition: opacity 10s linear, visibility 0s;
-}
-
-.game--night .snowstorm-effect {
-  --storm-snow-edge: rgba(178, 218, 245, 0.46);
-  --storm-haze: rgba(112, 152, 185, 0.24);
 }
 
 .snowstorm-effect::before,

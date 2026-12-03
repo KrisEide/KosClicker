@@ -13,7 +13,7 @@
   border: none;
   box-shadow: none;
 
-  color: #193149;
+  color: color-mix(in srgb, #193149, #f4ead8 var(--night-text-mix, 0%));
 
   position: relative;
   overflow: visible;
@@ -41,7 +41,8 @@
   margin-top: 36px;
 }
 
-.menu-section:hover {
+.menu-section:hover,
+.menu-section:focus-within {
   z-index: 50;
 }
 
@@ -51,35 +52,31 @@
 
   font-size: 1.55rem;
   line-height: 1;
-  color: #173246;
-
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  color: color-mix(in srgb, #173246, #f6ead3 var(--night-text-mix, 0%));
+  text-shadow: 0 1px 0 rgb(255 255 255 / calc((1 - var(--night-shade, 0)) * 0.65));
 }
 
 /* ---------------- Oppgraderinger ---------------- */
 
 .upgrade-list {
+  --upgrade-row-height: 76px;
+  --list-day-glow: rgb(255 248 224 / 0.9);
+  --list-day-top: rgb(255 250 235 / 0.96);
+  --list-day-bottom: rgb(239 228 203 / 0.92);
+  --list-day-rim: rgb(255 255 255 / 0.58);
+  --list-day-shadow: rgb(38 28 16 / 0.12);
   position: relative;
   overflow: visible;
 
-  border: 1px solid rgba(94, 70, 45, 0.22);
   border-radius: 18px;
+}
 
-  background:
-    radial-gradient(
-      circle at top left,
-      rgba(255, 248, 224, 0.9),
-      transparent 42%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255, 250, 235, 0.96),
-      rgba(239, 228, 203, 0.92)
-    );
-
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.58),
-    0 12px 24px rgba(38, 28, 16, 0.12);
+.upgrade-list--scrollable {
+  max-height: calc(5 * var(--upgrade-row-height) + 2px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: rgba(73, 104, 70, 0.48) transparent;
+  scrollbar-width: thin;
 }
 
 .upgrade-row {
@@ -87,7 +84,7 @@
   z-index: 1;
 
   width: 100%;
-  min-height: 76px;
+  min-height: var(--upgrade-row-height);
 
   display: grid;
   grid-template-columns: 70px 1fr auto;
@@ -103,7 +100,7 @@
   background: transparent;
 
   font-family: inherit;
-  color: #173246;
+  color: color-mix(in srgb, #173246, #f3e7cd var(--night-text-mix, 0%));
   cursor: pointer;
 
   transition:
@@ -177,6 +174,16 @@
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
 }
 
+.upgrade-icon__image:is(
+  [data-icon="breakfast"],
+  [data-icon="bookcase"],
+  [data-icon="cabinHelper"],
+  [data-icon="windowCandles"]
+),
+.permanent-icon__image[data-icon="windowCandles"] {
+  scale: 1.14;
+}
+
 .upgrade-row:hover:not(:disabled) .upgrade-icon {
   transform: scale(1.08);
 }
@@ -195,7 +202,7 @@
   font-size: 1.45rem;
   font-weight: 800;
   line-height: 1;
-  color: #173246;
+  color: inherit;
 }
 
 .upgrade-cost {
@@ -204,7 +211,7 @@
 
   font-size: 0.98rem;
   font-weight: 800;
-  color: #41694e;
+  color: color-mix(in srgb, #41694e, #d9edc7 var(--night-text-mix, 0%));
 }
 
 .upgrade-level {
@@ -212,8 +219,8 @@
   padding: 7px 12px;
 
   border-radius: 999px;
-  background: rgba(216, 211, 193, 0.74);
-  color: #41694e;
+  background: color-mix(in srgb, rgb(216 211 193 / 0.74), rgb(232 222 195 / 0.16) var(--night-mix, 0%));
+  color: color-mix(in srgb, #41694e, #d9edc7 var(--night-text-mix, 0%));
 
   font-size: 0.9rem;
   font-weight: 900;
@@ -288,7 +295,7 @@
 
 .permanent-heading p {
   margin: 0;
-  color: rgba(65, 105, 78, 0.68);
+  color: color-mix(in srgb, rgb(65 105 78 / 0.68), rgb(217 237 199 / 0.66) var(--night-text-mix, 0%));
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -322,6 +329,13 @@
 }
 
 .permanent-list {
+  --list-day-glow: rgb(255 251 233 / 0.94);
+  --list-day-top: rgb(255 249 228 / 0.96);
+  --list-day-bottom: rgb(243 231 202 / 0.94);
+  --list-day-rim: rgb(255 255 255 / 0.56);
+  --list-day-shadow: rgb(46 35 20 / 0.11);
+  --list-day-glow-x: 12%;
+  --list-day-glow-y: 8%;
   position: relative;
   z-index: 1;
 
@@ -330,24 +344,29 @@
 
   padding: 6px 10px;
 
-  border: 1px solid rgba(94, 70, 45, 0.22);
   border-radius: 17px;
+}
 
+.upgrade-list,
+.permanent-list {
+  border: 1px solid color-mix(in srgb, rgb(94 70 45 / 0.22), rgb(214 178 116 / 0.18) var(--night-mix, 0%));
   background:
     radial-gradient(
-      circle at 12% 8%,
-      rgba(255, 251, 233, 0.94),
+      circle at
+        calc(var(--list-day-glow-x, 0%) * (1 - var(--night-shade, 0)))
+        calc(var(--list-day-glow-y, 0%) * (1 - var(--night-shade, 0))),
+      color-mix(in srgb, var(--list-day-glow), rgb(92 72 48 / 0.28) var(--night-mix, 0%)),
       transparent 42%
     ),
     linear-gradient(
       180deg,
-      rgba(255, 249, 228, 0.96),
-      rgba(243, 231, 202, 0.94)
+      color-mix(in srgb, var(--list-day-top), rgb(42 53 61 / 0.96) var(--night-mix, 0%)),
+      color-mix(in srgb, var(--list-day-bottom), rgb(31 40 48 / 0.96) var(--night-mix, 0%))
     );
 
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.56),
-    0 12px 24px rgba(46, 35, 20, 0.11);
+    inset 0 0 0 1px color-mix(in srgb, var(--list-day-rim), rgb(255 236 190 / 0.06) var(--night-mix, 0%)),
+    0 12px 24px color-mix(in srgb, var(--list-day-shadow), rgb(0 0 0 / 0.24) var(--night-mix, 0%));
 }
 
 @media (min-width: 901px) {
@@ -355,6 +374,18 @@
     height: 100%;
     min-height: 0;
     padding-bottom: 20px;
+  }
+
+  .upgrade-list--scrollable {
+    max-height: min(
+      calc(5 * var(--upgrade-row-height) + 2px),
+      calc(40vh / var(--game-scale, 1))
+    );
+    overscroll-behavior: contain;
+  }
+
+  .upgrades-panel:has(.upgrade-list--scrollable) {
+    max-height: calc((100vh - 96px) / var(--game-scale, 1) - 44px);
   }
 
   .upgrades-panel > .menu-section:first-child {
@@ -368,7 +399,7 @@
     margin-bottom: 0;
   }
 
-  .upgrades-panel:has(.upgrade-list > .shop-entry:nth-child(7)) .menu-section--permanent {
+  .upgrades-panel:has(.upgrade-list--scrollable) .menu-section--permanent {
     min-height: 0;
   }
 
@@ -440,20 +471,23 @@
 }
 
 @media (min-width: 901px) and (max-height: 860px) {
-  .upgrades-panel:has(.upgrade-list > .shop-entry:nth-child(7)) {
+  .upgrades-panel:has(.upgrade-list--scrollable) {
     padding-bottom: 12px;
   }
 
-  .upgrades-panel:has(.upgrade-list > .shop-entry:nth-child(7)) > .menu-section:first-child {
+  .upgrades-panel:has(.upgrade-list--scrollable) > .menu-section:first-child {
     margin-bottom: 8px;
   }
 
-  .upgrade-list:has(> .shop-entry:nth-child(7)) .upgrade-row {
-    min-height: 54px;
+  .upgrade-list.upgrade-list--scrollable {
+    --upgrade-row-height: 54px;
+  }
+
+  .upgrade-list--scrollable .upgrade-row {
     padding-block: 4px;
   }
 
-  .upgrade-list:has(> .shop-entry:nth-child(7)) .upgrade-icon {
+  .upgrade-list--scrollable .upgrade-icon {
     height: 42px;
   }
 }
@@ -477,7 +511,7 @@
   border-radius: 0;
 
   background: transparent;
-  color: #173246;
+  color: color-mix(in srgb, #173246, #f3e7cd var(--night-text-mix, 0%));
 
   font-family: inherit;
   cursor: pointer;
@@ -547,7 +581,7 @@
 }
 
 .permanent-card:hover:not(:disabled) .permanent-name {
-  color: #285b3a;
+  color: color-mix(in srgb, #285b3a, #f4e7c8 var(--night-text-mix, 0%));
 }
 
 .permanent-info {
@@ -565,7 +599,7 @@
   font-size: 1.08rem;
   font-weight: 850;
   line-height: 1.05;
-  color: #173246;
+  color: inherit;
 }
 
 .permanent-name-line {
@@ -620,7 +654,7 @@
 .permanent-description {
   display: block;
 
-  color: #41694e;
+  color: color-mix(in srgb, #41694e, #d9edc7 var(--night-text-mix, 0%));
   font-size: 0.76rem;
   font-weight: 700;
   line-height: 1.25;
@@ -710,26 +744,15 @@
     0 0 0 3px rgba(255, 196, 94, 0.18);
 }
 
-/* ---------------- Nye upgrades fade-in ---------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .shop-entry--revealing {
+    animation: upgradeFadeIn 2600ms ease-in-out;
+  }
 
-.upgrade-row--new {
-  animation-name: upgradeFadeIn;
-  animation-duration: 2200ms;
-  animation-timing-function: ease-out;
-  animation-fill-mode: backwards;
-}
-
-.shop-entry:nth-child(2) .upgrade-row--new {
-  animation-delay: 250ms;
-}
-
-.shop-entry:nth-child(3) .upgrade-row--new {
-  animation-delay: 750ms;
-}
-
-@keyframes upgradeFadeIn {
-  from {
-    opacity: 0;
+  @keyframes upgradeFadeIn {
+    from {
+      opacity: 0;
+    }
   }
 }
 
@@ -776,7 +799,8 @@
 }
 
 .upgrade-row:hover .upgrade-tooltip,
-.upgrade-row:focus-visible .upgrade-tooltip {
+.upgrade-row:focus-visible .upgrade-tooltip,
+.upgrade-tooltip--detached {
   opacity: 1;
   visibility: visible;
   transform: translateY(-50%) scale(1);
@@ -895,32 +919,7 @@
 
 /* ---------------- Nattmodus ---------------- */
 
-.game--night .upgrades-panel {
-  color: #f4ead8;
-}
-
-.game--night .menu-title {
-  color: #f6ead3;
-  text-shadow: none;
-}
-
-.game--night .upgrade-list,
-.game--night .permanent-list {
-  border-color: rgba(214, 178, 116, 0.18);
-
-  background:
-    radial-gradient(
-      circle at top left,
-      rgba(92, 72, 48, 0.28),
-      transparent 42%
-    ),
-    linear-gradient(180deg, rgba(42, 53, 61, 0.96), rgba(31, 40, 48, 0.96));
-
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 236, 190, 0.06),
-    0 12px 24px rgba(0, 0, 0, 0.24);
-}
-
+.game--night .upgrade-list--scrollable,
 .game--night .permanent-list {
   scrollbar-color: rgba(193, 216, 166, 0.42) transparent;
 }
@@ -941,7 +940,6 @@
 .game--night .upgrade-row {
   border-bottom-color: rgba(238, 214, 166, 0.09);
   background: transparent;
-  color: #f3e7cd;
 }
 
 .game--night .upgrade-row:hover:not(:disabled) {
@@ -949,29 +947,9 @@
   box-shadow: inset 3px 0 0 rgba(255, 196, 94, 0.38);
 }
 
-.game--night .upgrade-name,
-.game--night .permanent-name {
-  color: #f3e7cd;
-}
-
-.game--night .upgrade-cost,
-.game--night .permanent-description {
-  color: #d9edc7;
-}
-
-.game--night .permanent-heading p {
-  color: rgba(217, 237, 199, 0.66);
-}
-
-.game--night .upgrade-level {
-  background: rgba(232, 222, 195, 0.16);
-  color: #d9edc7;
-}
-
 .game--night .permanent-card {
   border-color: rgba(238, 214, 166, 0.12);
   background: transparent;
-  color: #f3e7cd;
 }
 
 .game--night .permanent-cost {
@@ -982,10 +960,6 @@
     rgba(65, 82, 62, 0.76)
   );
   color: #e2f1d2;
-}
-
-.game--night .permanent-card:hover:not(:disabled) .permanent-name {
-  color: #f4e7c8;
 }
 
 .game--night .permanent-card:hover:not(:disabled) .permanent-cost {
@@ -1073,8 +1047,11 @@
     touch-action: manipulation;
   }
 
+  .upgrade-list {
+    --upgrade-row-height: 62px;
+  }
+
   .upgrade-row {
-    min-height: 62px;
     grid-template-columns: 38px minmax(0, 1fr) auto;
     padding: 8px 48px 8px 10px;
   }
@@ -1215,8 +1192,11 @@
     margin-bottom: 4px;
   }
 
+  .upgrade-list {
+    --upgrade-row-height: 64px;
+  }
+
   .upgrade-row {
-    min-height: 64px;
     padding-top: 6px;
     padding-bottom: 6px;
   }

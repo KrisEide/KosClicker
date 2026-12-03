@@ -4,11 +4,13 @@ import vaffelJernIcon from "../assets/icons/vaffeljern.png";
 import storPeisIcon from "../assets/icons/storpeis.png";
 import hekkIcon from "../assets/icons/hekk.png";
 import kakaoIcon from "../assets/icons/kakao.png";
+import vindulysIcon from "../assets/icons/vindulys.png";
 import trollIcon from "../assets/icons/troll.png";
 import kikkertIcon from "../assets/icons/kikkert.png";
 import kortstokkIcon from "../act2/kortstokk.png";
 import bookIcon from "../act2/bok.png";
 import woolBlanketIcon from "../act2/ullpledd.png";
+import cuckooClockIcon from "../act2/gjøkur.png";
 import grillSausagesIcon from "../act2/grillpolse.png";
 
 import { GAME_BALANCE } from "./gameBalance";
@@ -74,6 +76,7 @@ export const permanentUpgrades: PermanentUpgrade[] = [
     name: "Vinduslys",
     traitLabel: "Vinduslys",
     icon: "🌙",
+    iconSrc: vindulysIcon,
     cost: GAME_BALANCE.permanentUpgrades.windowCandles.cost,
     effectText: "Oppgraderer stearinlys og gjør nattbonusen sterkere.",
     flavorText: "Et lite lys i vinduet gjør mørket utenfor hyggeligere.",
@@ -191,6 +194,20 @@ export const permanentUpgrades: PermanentUpgrade[] = [
     requiredUpgradeLevel: {
       upgradeId: "bookcase",
       level: GAME_BALANCE.permanentUpgrades.woolBlanket.requiredBookcaseLevel,
+    },
+  },
+  {
+    id: "cuckooClock",
+    name: "Gjøkur",
+    icon: "🕰️",
+    iconSrc: cuckooClockIcon,
+    cost: GAME_BALANCE.permanentUpgrades.cuckooClock.cost,
+    effectText: "Viser hvor langt døgnet har kommet.",
+    flavorText: "Et gammelt gjøkur i tre som minner om at tiden også går på hytta.",
+    isOwned: false,
+    requiredUpgradeLevel: {
+      upgradeId: "breakfast",
+      level: GAME_BALANCE.permanentUpgrades.cuckooClock.requiredBreakfastLevel,
     },
   },
   {

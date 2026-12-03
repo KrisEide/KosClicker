@@ -4,7 +4,20 @@
   initial-value: 0;
 }
 
+@property --night-shade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .game {
+  --night-shade: 0;
+  --night-mix: calc(var(--night-shade) * 100%);
+  /* Switch the text palette near the midpoint to keep it distinct from the sky. */
+  --night-text-mix: clamp(0%, calc((var(--night-shade) - 0.495) * 20000%), 100%);
+  --day-night-fade: 6s;
+  position: relative;
+  isolation: isolate;
   height: 100vh;
   overflow: hidden;
   background:
@@ -15,6 +28,9 @@
     ),
     radial-gradient(circle at top, rgba(255, 255, 255, 0.85), transparent 45%),
     #f7f2e8;
+  transition:
+    --winter-shade 1s linear,
+    --night-shade var(--day-night-fade) ease-in-out;
 }
 
 .game-area {
@@ -33,14 +49,18 @@
   align-items: center;
 }
 
-.game {
-  transition:
-    --winter-shade 1s linear,
-    background 3000ms ease-in-out,
-    color 3000ms ease-in-out;
+.game--night {
+  --night-shade: 1;
 }
 
-.game--night {
+/* Keep both skies painted so a phase change blends the two gradients. */
+.game::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--night-shade);
   background:
     radial-gradient(
       circle at 34% 45%,
@@ -51,24 +71,15 @@
     #172233;
 }
 
-.game--night .top-bar,
-.game--night .click-text,
-.game--night .upgrades-panel > h2 {
-  color: #f7f2e8;
-}
-
-.game--night .top-bar {
-  border-bottom-color: rgba(247, 242, 232, 0.18);
-}
-
-.game--night .kos-value,
-.game--night .kos-per-second--normal .kos-per-second__value {
-  color: #ffd27a;
-}
-
 .game--night .upgrade-card,
 .game--night .event-card {
   color: #183247;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game {
+    --day-night-fade: 0s;
+  }
 }
 
 .cabin-indicators {
@@ -78,25 +89,43 @@
   z-index: 10;
 }
 
+.cabin-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .day-night-indicator {
+  --night-indicator-background: color-mix(in srgb, #413d3c, rgb(255 204 102 / 0.18) var(--night-mix));
   padding: 5px 11px;
   border-radius: 999px;
   font-size: 1rem;
   line-height: 1;
-  color: #183247;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(24, 50, 71, 0.16);
-}
-
-.day-night-indicator--night {
-  color: #fff4d4;
-  background: rgba(255, 204, 102, 0.18);
-  border-color: rgba(255, 219, 143, 0.45);
+  color: color-mix(in srgb, #183247, #fff4d4 var(--night-text-mix));
+  background: color-mix(in srgb, rgb(255 255 255 / 0.65), var(--night-indicator-background) var(--night-text-mix));
+  border: 1px solid color-mix(in srgb, rgb(24 50 71 / 0.16), rgb(255 219 143 / 0.45) var(--night-text-mix));
 }
 
 .bookcase-night-bonus {
-  margin-top: 5px;
-  font-size: 0.85em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 10px 3px 6px;
+  border: 1px solid rgba(156, 187, 219, 0.42);
+  border-radius: 999px;
+  background: rgba(36, 53, 75, 0.88);
+  color: #e4edf8;
+  font-size: 0.85rem;
+  line-height: 1.15;
+}
+
+.bookcase-night-bonus img {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .waffle-bonus-indicator {

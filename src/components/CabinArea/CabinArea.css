@@ -108,25 +108,17 @@
     transparent 72%
   );
   filter: blur(18px);
-  opacity: 0;
-  transform: scale(0.9);
-  transition:
-    opacity 3000ms ease-in-out,
-    transform 3000ms ease-in-out;
+  opacity: var(--night-shade, 0);
+  transform: scale(calc(0.9 + var(--night-shade, 0) * 0.1));
   pointer-events: none;
   z-index: 0;
-}
-
-.game--night .cabin-click-zone::before {
-  opacity: 1;
-  transform: scale(1);
 }
 
 .cabin-art {
   position: relative;
   z-index: 1;
   isolation: isolate;
-  transition: filter 3000ms ease-in-out;
+  transition: filter var(--day-night-fade, 6s) ease-in-out;
 }
 
 .game--night .cabin-art {
@@ -207,7 +199,8 @@
   text-align: center;
   white-space: nowrap;
 
-  color: #193149;
+  color: color-mix(in srgb, #193149, #fff7df var(--night-text-mix, 0%));
+  text-shadow: 0 2px 8px rgb(0 0 0 / calc(var(--night-shade, 0) * 0.55));
 }
 
 .hotspot-label strong {
@@ -220,16 +213,7 @@
   display: block;
   margin-top: 2px;
   font-size: 1rem;
-  color: #46644a;
-}
-
-.game--night .hotspot-label {
-  color: #fff7df;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
-}
-
-.game--night .hotspot-label span {
-  color: #cfe8b8;
+  color: color-mix(in srgb, #46644a, #cfe8b8 var(--night-text-mix, 0%));
 }
 
 .floating-kos {

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PermanentUpgrade, Upgrade } from "../../types/game";
 import { formatKos } from "../../utils/formatKos";
 
@@ -23,7 +23,6 @@ type UpgradesPanelProps = {
   onBuyUpgrade: (upgradeId: string) => void;
   showPermanentUpgrades: boolean;
   permanentUpgrades: PermanentUpgrade[];
-  newPermanentUpgradeIds: string[];
   onBuyPermanentUpgrade: (upgradeId: string) => void;
 };
 
@@ -54,16 +53,43 @@ function UpgradeDetails({
   );
 }
 
+function UpgradeTooltip({ upgrade, detached = false }: { upgrade: Upgrade; detached?: boolean }) {
+  return (
+    <span className={detached ? "upgrade-tooltip upgrade-tooltip--detached" : "upgrade-tooltip"}>
+      <span className="upgrade-tooltip__label">Ved kjøp</span>
+      <span className="upgrade-tooltip__effect">{upgrade.effectText}</span>
+      {upgrade.tooltipDetailText && (
+        <span className="upgrade-tooltip__detail">{upgrade.tooltipDetailText}</span>
+      )}
+      {upgrade.flavorText && (
+        <span className="upgrade-tooltip__flavor">{upgrade.flavorText}</span>
+      )}
+    </span>
+  );
+}
+
+function NewUpgradeBadge() {
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsVisible(false), 60_000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return isVisible ? <span className="permanent-new-badge">Ny</span> : null;
+}
+
 export function UpgradesPanel({
   upgrades,
   kos,
   onBuyUpgrade,
   showPermanentUpgrades,
   permanentUpgrades,
-  newPermanentUpgradeIds,
   onBuyPermanentUpgrade,
 }: UpgradesPanelProps) {
   const permanentListRef = useRef<HTMLDivElement | null>(null);
+  const hasScrollableUpgrades = upgrades.length >= 6;
+  const [hoveredUpgradeId, setHoveredUpgradeId] = useState<string | null>(null);
   const [hoveredPermanentUpgradeId, setHoveredPermanentUpgradeId] =
     useState<string | null>(null);
   const [permanentScrollHints, setPermanentScrollHints] = useState({
@@ -77,6 +103,7 @@ export function UpgradesPanel({
   const hoveredPermanentUpgrade = availablePermanentUpgrades.find(
     (upgrade) => upgrade.id === hoveredPermanentUpgradeId,
   );
+  const hoveredUpgrade = upgrades.find((upgrade) => upgrade.id === hoveredUpgradeId);
 
   const updatePermanentScrollHints = useCallback(() => {
     const list = permanentListRef.current;
@@ -116,9 +143,14 @@ export function UpgradesPanel({
   return (
     <aside className="upgrades-panel">
       <section className="menu-section">
-        <h2 className="menu-title">Oppgraderinger</h2>
+        <h2 className="menu-title" id="upgrades-title">Oppgraderinger</h2>
 
-        <div className="upgrade-list">
+        <div
+          className={hasScrollableUpgrades ? "upgrade-list upgrade-list--scrollable" : "upgrade-list"}
+          tabIndex={hasScrollableUpgrades ? 0 : undefined}
+          role={hasScrollableUpgrades ? "region" : undefined}
+          aria-labelledby={hasScrollableUpgrades ? "upgrades-title" : undefined}
+        >
           {upgrades.map((upgrade) => {
             const isMaxLevel =
               upgrade.maxLevel !== undefined &&
@@ -126,15 +158,20 @@ export function UpgradesPanel({
 
             const canAfford = kos >= upgrade.nextCost;
             const isDisabled = isMaxLevel || !canAfford;
+            const hasEvolved = upgrade.name === upgrade.evolution?.name;
+            const shouldFadeIn = upgrade.unlockStage !== "start" || hasEvolved;
 
             return (
-              <div className="shop-entry" key={upgrade.id}>
+              <div
+                className={shouldFadeIn ? "shop-entry shop-entry--revealing" : "shop-entry"}
+                key={hasEvolved ? `${upgrade.id}-evolved` : upgrade.id}
+                onPointerEnter={hasScrollableUpgrades ? () => setHoveredUpgradeId(upgrade.id) : undefined}
+                onPointerLeave={hasScrollableUpgrades ? () => setHoveredUpgradeId(null) : undefined}
+                onFocus={hasScrollableUpgrades ? () => setHoveredUpgradeId(upgrade.id) : undefined}
+                onBlur={hasScrollableUpgrades ? () => setHoveredUpgradeId(null) : undefined}
+              >
                 <button
-                  className={
-                    upgrade.unlockStage === "afterCabinWarm"
-                      ? "upgrade-row upgrade-row--new"
-                      : "upgrade-row"
-                  }
+                  className="upgrade-row"
                   type="button"
                   title={upgrade.effectText}
                   disabled={isDisabled}
@@ -144,6 +181,11 @@ export function UpgradesPanel({
                     {upgrade.iconSrc ? (
                       <img
                         className="upgrade-icon__image"
+                        data-icon={
+                          upgrade.evolution?.iconSrc === upgrade.iconSrc
+                            ? upgrade.evolution.permanentUpgradeId
+                            : upgrade.id
+                        }
                         src={upgrade.iconSrc}
                         alt=""
                         aria-hidden="true"
@@ -163,22 +205,7 @@ export function UpgradesPanel({
                   </span>
 
                   <span className="upgrade-level">Lv. {upgrade.level}</span>
-                  <span className="upgrade-tooltip">
-                    <span className="upgrade-tooltip__label">Ved kjøp</span>
-                    <span className="upgrade-tooltip__effect">
-                      {upgrade.effectText}
-                    </span>
-                    {upgrade.tooltipDetailText && (
-                      <span className="upgrade-tooltip__detail">
-                        {upgrade.tooltipDetailText}
-                      </span>
-                    )}
-                    {upgrade.flavorText && (
-                      <span className="upgrade-tooltip__flavor">
-                        {upgrade.flavorText}
-                      </span>
-                    )}
-                  </span>
+                  {!hasScrollableUpgrades && <UpgradeTooltip upgrade={upgrade} />}
                 </button>
                 <UpgradeDetails
                   name={upgrade.name}
@@ -190,6 +217,9 @@ export function UpgradesPanel({
             );
           })}
         </div>
+        {hasScrollableUpgrades && hoveredUpgrade && (
+          <UpgradeTooltip upgrade={hoveredUpgrade} detached />
+        )}
       </section>
 
       {showPermanentUpgrades && (
@@ -219,7 +249,7 @@ export function UpgradesPanel({
                 const canAfford = kos >= upgrade.cost;
 
                 return (
-                  <div className="shop-entry" key={upgrade.id}>
+                  <div className="shop-entry shop-entry--revealing" key={upgrade.id}>
                     <button
                       className="permanent-card"
                       type="button"
@@ -237,6 +267,7 @@ export function UpgradesPanel({
                         {upgrade.iconSrc ? (
                           <img
                             className="permanent-icon__image"
+                            data-icon={upgrade.id}
                             src={upgrade.iconSrc}
                             alt=""
                             aria-hidden="true"
@@ -249,9 +280,7 @@ export function UpgradesPanel({
                       <span className="permanent-info">
                         <span className="permanent-name-line">
                           <span className="permanent-name">{upgrade.name}</span>
-                          {newPermanentUpgradeIds.includes(upgrade.id) && (
-                            <span className="permanent-new-badge">NY!</span>
-                          )}
+                          <NewUpgradeBadge />
                         </span>
                         <span className="permanent-description">
                           {PERMANENT_UPGRADE_SUMMARIES[upgrade.id] ??

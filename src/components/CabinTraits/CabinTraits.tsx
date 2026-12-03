@@ -30,7 +30,12 @@ export function CabinTraits({ permanentUpgrades }: CabinTraitsProps) {
           >
             <span className="cabin-traits__icon">
               {upgrade.iconSrc ? (
-                <img src={upgrade.iconSrc} alt="" aria-hidden="true" />
+                <img
+                  data-icon={upgrade.id}
+                  src={upgrade.iconSrc}
+                  alt=""
+                  aria-hidden="true"
+                />
               ) : (
                 upgrade.icon
               )}
