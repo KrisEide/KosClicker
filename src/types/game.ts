@@ -29,6 +29,7 @@ export type Upgrade = {
     iconSrc?: string;
     effectText: string;
     flavorText?: string;
+    firstLevelEventId?: string;
 
     maxLevel: number;
     levelOffset: number;
@@ -53,7 +54,6 @@ export type PermanentUpgrade = {
     level: number;
   };
   unlocksUpgradeEvolutionId?: string;
-  unlocksEventId?: string;
   flavorText?: string;
 };
 

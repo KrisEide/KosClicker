@@ -49,6 +49,20 @@
   align-items: center;
 }
 
+.game-credit {
+  position: absolute;
+  bottom: 8px;
+  left: 20px;
+  color: color-mix(
+    in srgb,
+    rgb(44 61 54 / 0.62),
+    rgb(220 230 216 / 0.64) var(--night-text-mix, 0%)
+  );
+  font-size: 0.65rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
 .game--night {
   --night-shade: 1;
 }
@@ -213,6 +227,12 @@
     min-height: 100vh;
     overflow-x: clip;
     overflow-y: visible;
+  }
+
+  .game-credit {
+    position: static;
+    padding: 0 16px max(12px, env(safe-area-inset-bottom));
+    text-align: center;
   }
 
   .game-area {

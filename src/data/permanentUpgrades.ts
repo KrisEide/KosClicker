@@ -96,7 +96,7 @@ export const permanentUpgrades: PermanentUpgrade[] = [
     iconSrc: storPeisIcon,
     cost: GAME_BALANCE.permanentUpgrades.largeFireplace.cost,
     effectText:
-      "Peis blir til Stor peis og låser opp hendelsen 'Knitrende peiskos'",
+      "Peis blir til Stor peis. «Knitrende peiskos» låses opp på nivå 1.",
     flavorText: "Det er plass til mer ved. Mye mer ved.",
     isOwned: false,
     requiredUpgradeLevel: {
@@ -104,7 +104,6 @@ export const permanentUpgrades: PermanentUpgrade[] = [
       level: 10,
     },
     unlocksUpgradeEvolutionId: "fireplace",
-    unlocksEventId: "cracklingBirchwood",
   },
   {
     id: "cocoa",
@@ -168,7 +167,7 @@ export const permanentUpgrades: PermanentUpgrade[] = [
     isOwned: false,
     requiredUpgradeLevel: {
       upgradeId: "campfire",
-      level: GAME_BALANCE.upgrades.campfire.levelCosts.length,
+      level: GAME_BALANCE.permanentUpgrades.grillSausages.requiredCampfireLevel,
     },
   },
   {

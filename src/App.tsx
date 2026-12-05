@@ -424,19 +424,13 @@ function App() {
   const isWaffleBonusActive = waffleBonusTimeRemaining > 0 && !isManualKosOnly;
 
   const isWaffleHelperFrenzyActive =
-    waffleLevel >= 10 && cabinHelperLevel > 0 && isWaffleBonusActive;
+    waffleLevel > 0 && cabinHelperLevel > 0 && isWaffleBonusActive;
 
-  const waffleHelperFrenzyActualMultiplier = isWaffleHelperFrenzyActive
-    ? (GAME_BALANCE.upgrades.waffle.helperFrenzyActualMultiplierByHelperLevel[
-        cabinHelperLevel - 1
+  const waffleHelperVisualMultiplier = isWaffleHelperFrenzyActive
+    ? (GAME_BALANCE.upgrades.waffle.helperVisualClicksMultiplierByWaffleLevel[
+        waffleLevel - 1
       ] ?? 1)
     : 1;
-
-  const waffleHelperFrenzyVisualExtraClicks = isWaffleHelperFrenzyActive
-    ? (GAME_BALANCE.upgrades.waffle.helperFrenzyVisualExtraClicksByHelperLevel[
-        cabinHelperLevel - 1
-      ] ?? 0)
-    : 0;
   //Waffelstuff - end
 
   const isCuckooClockOwned = isPermanentUpgradeOwned("cuckooClock");
@@ -483,7 +477,9 @@ function App() {
   );
 
   const baseCandleKosPerSecond =
-    baseCandleLevel * GAME_BALANCE.upgrades.candle.kosPerSecondPerLevel;
+    GAME_BALANCE.upgrades.candle.kosPerSecondByLevel
+      .slice(0, baseCandleLevel)
+      .reduce((total, kosPerSecond) => total + kosPerSecond, 0);
 
   const windowCandlesKosPerSecond =
     GAME_BALANCE.upgrades.candle.windowCandlesKosPerSecondByLevel
@@ -690,7 +686,6 @@ function App() {
     cabinHelperLevel > 0
       ? clickKosBeforeEventGain *
         cabinHelperClicksPerCycle *
-        waffleHelperFrenzyActualMultiplier *
         eventHelperMultiplier
       : 0;
 
@@ -824,7 +819,7 @@ function App() {
     runAutoClickSequence(GAME_BALANCE.autoClickBurst.count, clickKosBeforeEventGain);
   }
 
-  function handleDebugSpawnWaffle() {
+  const spawnWaffle = useCallback(() => {
     setActiveWaffle({
       id: nextWaffleIdRef.current,
       xPercent: getRandomPercent(
@@ -839,7 +834,7 @@ function App() {
 
     nextWaffleIdRef.current += 1;
     nextWaffleSpawnAtRef.current = null;
-  }
+  }, []);
 
   function handleBuyUpgrade(upgradeId: string) {
     const upgrade = upgrades.find(
@@ -854,6 +849,7 @@ function App() {
     if (isMaxLevel) return;
     if (kos < upgrade.nextCost) return;
 
+    const nextLevel = upgrade.level + 1;
     setKos((currentKos) => currentKos - upgrade.nextCost);
 
     setUpgrades((currentUpgrades) =>
@@ -866,11 +862,20 @@ function App() {
           ...currentUpgrade,
           level: currentUpgrade.level + 1,
           nextCost:
-            getNextUpgradeCost(upgrade.id, upgrade.level + 1) ??
+            getNextUpgradeCost(upgrade.id, nextLevel) ??
             upgrade.nextCost,
         };
       }),
     );
+
+    const evolution = upgrade.evolution;
+    if (evolution?.firstLevelEventId && nextLevel === evolution.levelOffset + 1) {
+      setPendingPriorityEventId(evolution.firstLevelEventId as EventId);
+    }
+
+    if (upgradeId === "waffle" && nextLevel === 1) {
+      nextWaffleSpawnAtRef.current = Date.now();
+    }
   }
 
   function handleBuyPermanentUpgrade(upgradeId: string) {
@@ -896,10 +901,6 @@ function App() {
         };
       }),
     );
-
-    if (upgrade.unlocksEventId) {
-      setPendingPriorityEventId(upgrade.unlocksEventId as EventId);
-    }
 
     if (upgrade.unlocksUpgradeEvolutionId) {
       setUpgrades((currentNormalUpgrades) =>
@@ -1176,28 +1177,23 @@ function App() {
 
   // ---------------- HYTTEHJELPER. Start
 
-  const canHelperClick = useEffectEvent(() => eventHelperMultiplier > 0);
+  const canHelperClick = useEffectEvent(
+    (visualMultiplier: number) =>
+      eventHelperMultiplier > 0 && visualMultiplier === waffleHelperVisualMultiplier,
+  );
 
   useEffect(() => {
     if (cabinHelperKosPerCycle <= 0 || cabinHelperVisualClicksPerCycle <= 0) return;
 
     const { intervalMs, visualDurationMs } = GAME_BALANCE.upgrades.cabinHelper;
+    const visualClickCount = Math.ceil(
+      cabinHelperVisualClicksPerCycle * waffleHelperVisualMultiplier,
+    );
+    const kosPerVisualClick = cabinHelperKosPerCycle / visualClickCount;
+
     const helperTimer = setInterval(() => {
-      const visualClickCount = Math.min(
-        18,
-        Math.max(
-          1,
-          Math.round(
-            cabinHelperVisualClicksPerCycle +
-              waffleHelperFrenzyVisualExtraClicks,
-          ),
-        ),
-      );
-
-      const kosPerVisualClick = cabinHelperKosPerCycle / visualClickCount;
-
       runAutoClickSequence(visualClickCount, kosPerVisualClick, {
-        shouldClick: () => canHelperClick(),
+        shouldClick: () => canHelperClick(waffleHelperVisualMultiplier),
         staggerMs: intervalMs / visualClickCount,
         visualDurationMs,
       });
@@ -1207,7 +1203,7 @@ function App() {
   }, [
     cabinHelperKosPerCycle,
     cabinHelperVisualClicksPerCycle,
-    waffleHelperFrenzyVisualExtraClicks,
+    waffleHelperVisualMultiplier,
     runAutoClickSequence,
   ]);
 
@@ -1216,30 +1212,24 @@ function App() {
   // -------------------- RANDOM VAFFEL TIMER. Start
 
   useEffect(() => {
-    if (introEventStep !== "done") return;
-    if (waffleLevel <= 0) return;
-    if (activeWaffle) return;
+    if (waffleLevel <= 0 || activeWaffle || isWaffleBonusActive || isManualKosOnly) return;
 
     if (nextWaffleSpawnAtRef.current === null) {
+      if (introEventStep !== "done") return;
+
       const minDelaySeconds =
         GAME_BALANCE.upgrades.waffle.minSpawnDelaySecondsByLevel[
           waffleLevel - 1
-        ] ?? 240;
+        ] ?? GAME_BALANCE.upgrades.waffle.minSpawnDelaySecondsByLevel[0];
 
       const maxDelaySeconds =
         GAME_BALANCE.upgrades.waffle.maxSpawnDelaySecondsByLevel[
           waffleLevel - 1
-        ] ?? 600;
+        ] ?? GAME_BALANCE.upgrades.waffle.maxSpawnDelaySecondsByLevel[0];
 
-      const randomDelaySeconds =
-        Math.random() * (maxDelaySeconds - minDelaySeconds) + minDelaySeconds;
-      const appearanceDelaySeconds = getRandomPercent(
-        GAME_BALANCE.upgrades.waffle.appearanceDelayMinSeconds,
-        GAME_BALANCE.upgrades.waffle.appearanceDelayMaxSeconds,
-      );
+      const randomDelaySeconds = getRandomPercent(minDelaySeconds, maxDelaySeconds);
 
-      nextWaffleSpawnAtRef.current =
-        Date.now() + (randomDelaySeconds + appearanceDelaySeconds) * 1000;
+      nextWaffleSpawnAtRef.current = Date.now() + randomDelaySeconds * 1000;
     }
 
     const timeUntilSpawn = Math.max(
@@ -1247,35 +1237,20 @@ function App() {
       0,
     );
 
-    const waffleSpawnTimer = setTimeout(() => {
-      setActiveWaffle({
-        id: nextWaffleIdRef.current,
-        xPercent: getRandomPercent(
-          GAME_BALANCE.upgrades.waffle.xMinPercent,
-          GAME_BALANCE.upgrades.waffle.xMaxPercent,
-        ),
-        yPercent: getRandomPercent(
-          GAME_BALANCE.upgrades.waffle.yMinPercent,
-          GAME_BALANCE.upgrades.waffle.yMaxPercent,
-        ),
-      });
-
-      nextWaffleIdRef.current += 1;
-      nextWaffleSpawnAtRef.current = null;
-    }, timeUntilSpawn);
+    const waffleSpawnTimer = setTimeout(spawnWaffle, timeUntilSpawn);
 
     return () => clearTimeout(waffleSpawnTimer);
-  }, [activeWaffle, introEventStep, waffleLevel]);
+  }, [activeWaffle, introEventStep, isManualKosOnly, isWaffleBonusActive, spawnWaffle, waffleLevel]);
 
   useEffect(() => {
-    if (!activeWaffle) return;
+    if (!activeWaffle || isManualKosOnly) return;
 
     const waffleDespawnTimer = setTimeout(() => {
       setActiveWaffle(null);
     }, GAME_BALANCE.upgrades.waffle.visibleSeconds * 1000);
 
     return () => clearTimeout(waffleDespawnTimer);
-  }, [activeWaffle]);
+  }, [activeWaffle, isManualKosOnly]);
 
   useEffect(() => {
     if (waffleBonusTimeRemaining <= 0) return;
@@ -1520,7 +1495,6 @@ function App() {
   useEffect(() => {
     if (!isRandomEventsUnlocked) return;
     if (isEventSlotUnavailable) return;
-    if (activeWaffle || waffleBonusTimeRemaining > 0) return;
     if (pendingPriorityEventId) return;
 
     const randomDelaySeconds =
@@ -1556,12 +1530,10 @@ function App() {
     isRandomEventsUnlocked,
     isEventSlotUnavailable,
     isWinter,
-    activeWaffle,
     pendingPriorityEventId,
     lastEventId,
     permanentUpgrades,
     completedEventIds,
-    waffleBonusTimeRemaining,
   ]);
 
   useEffect(() => {
@@ -1591,7 +1563,7 @@ function App() {
         kosPerSecondStatusIconSrc={kosPerSecondStatusIconSrc}
         onDebugAddKos={handleDebugAddKos}
         onDebugAutoClickBurst={handleDebugAutoClickBurst}
-        onDebugSpawnWaffle={handleDebugSpawnWaffle}
+        onDebugSpawnWaffle={spawnWaffle}
         isDebugEventActive={isDebugEventActive}
         onDebugStartEvent={(eventId) => startEvent(eventId, "debug")}
         onDebugStopEvent={() => setDebugEvent(null)}
@@ -1704,6 +1676,7 @@ function App() {
           showPermanentUpgrades={visiblePermanentUpgrades.length > 0}
         />
       </section>
+      <footer className="game-credit">Et spill av Kristoffer Eide</footer>
       <SnowEffect progress={firstSnowProgress} />
     </main>
   );

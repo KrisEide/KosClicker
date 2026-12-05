@@ -3,6 +3,7 @@ import { GAME_BALANCE } from "../../data/gameBalance";
 import type { EventId } from "../../game/eventDirector";
 import { formatKos } from "../../utils/formatKos";
 import breakfastIcon from "../../act2/frokostTallerken.png";
+import gameLogo from "../../act2/Velksomsskilt2.png";
 import "./TopBar.css";
 
 const debugEventIds = Object.keys(GAME_BALANCE.events) as EventId[];
@@ -44,10 +45,17 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="top-bar">
-      <div className="title-block">
-        <h1>K<span onClick={onDebugTitleClick}>o</span>s Clicker</h1>
-        <p className="game-credit">Et spill av Kristoffer Eide</p>
-      </div>
+      <h1 className="title-block">
+        <img
+          className="game-logo"
+          src={gameLogo}
+          alt="Kos Clicker"
+          width={1916}
+          height={821}
+          draggable={false}
+          onClick={onDebugTitleClick}
+        />
+      </h1>
       {showDebugControls && (
         <div className="debug-buttons">
           <button
@@ -104,30 +112,32 @@ export function TopBar({
       )}
 
       <div className="top-bar__stats">
-        <div className="top-bar__kos">
+        <div className="top-bar__sign top-bar__kos">
           <p>
-            <span>Kos<span className="top-bar__colon">:</span></span>{" "}
+            Kos:{" "}
             <span className="kos-value">{formatKos(kos)}</span>
           </p>
         </div>
 
-        <p className={`kos-per-second kos-per-second--${kosPerSecondStatus}`}>
-          <span>Kos/sek<span className="top-bar__colon">:</span></span>{" "}
-          <span className="kos-per-second__value">{kosPerSecond.toFixed(1)}</span>
-          {(kosPerSecondStatusIconSrc || kosPerSecondStatusIcon) && (
-            <span className="kos-per-second__event-icon" aria-hidden="true">
-              {kosPerSecondStatusIconSrc ? (
-                <img
-                  className="kos-per-second__event-icon-image"
-                  src={kosPerSecondStatusIconSrc}
-                  alt=""
-                />
-              ) : (
-                kosPerSecondStatusIcon
-              )}
-            </span>
-          )}
-        </p>
+        <div className="top-bar__sign">
+          <p className={`kos-per-second kos-per-second--${kosPerSecondStatus}`}>
+            Kos/sek:{" "}
+            <span className="kos-per-second__value">{kosPerSecond.toFixed(1)}</span>
+            {(kosPerSecondStatusIconSrc || kosPerSecondStatusIcon) && (
+              <span className="kos-per-second__event-icon" aria-hidden="true">
+                {kosPerSecondStatusIconSrc ? (
+                  <img
+                    className="kos-per-second__event-icon-image"
+                    src={kosPerSecondStatusIconSrc}
+                    alt=""
+                  />
+                ) : (
+                  kosPerSecondStatusIcon
+                )}
+              </span>
+            )}
+          </p>
+        </div>
         <div className="top-bar__breakfast-reward" role="status">
           {breakfastReward !== null && (
             <div

@@ -32,6 +32,7 @@ export const startingUpgrades: Upgrade[] = [
       iconSrc: storPeisIcon,
       effectText: "Gir mer Kos/sek og gjør 'Knitrende peiskos' hendelse bedre.",
       flavorText: "En stor, knitrende peis som sprer varme til hele hytta.",
+      firstLevelEventId: "cracklingBirchwood",
       maxLevel: GAME_BALANCE.upgrades.fireplace.largeFireplaceMaxLevel,
       levelOffset: GAME_BALANCE.upgrades.fireplace.baseMaxLevel,
       unlockNextCost:
@@ -116,7 +117,7 @@ export const startingUpgrades: Upgrade[] = [
     name: "Vaffel",
     icon: "🧇",
     level: 0,
-    effectText: "Øker sjansen for at Vaffel dukker opp på hytta.",
+    effectText: "Vafler dukker opp oftere og gir mer Kos. Den første kommer på nivå 1.",
     flavorText:
       "Duften av nystekte vafler er et sikkert tegn på ekte hyttekos.",
     nextCost: GAME_BALANCE.upgrades.waffle.levelCosts[0],

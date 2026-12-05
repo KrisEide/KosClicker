@@ -133,6 +133,7 @@ export const GAME_BALANCE = {
       icon: "💥",
       type: "positive",
       randomWeight: 18,
+      randomAfterFirstCompletion: true,
       requiredPermanentUpgradeId: "largeFireplace",
       durationSeconds: 30,
       effectText: "+0% Kos/sek",
@@ -481,11 +482,11 @@ export const GAME_BALANCE = {
     },
 
     windowCandles: {
-      cost: 25000,
+      cost: 15_000,
     },
 
     largeFireplace: {
-      cost: 15000,
+      cost: 7_000,
     },
 
     cocoa: {
@@ -498,7 +499,7 @@ export const GAME_BALANCE = {
     },
 
     troll: {
-      cost: 500_000,
+      cost: 200_000,
       unlockKos: 80_000,
       firstSnowDelaySeconds: 10,
     },
@@ -508,11 +509,11 @@ export const GAME_BALANCE = {
     },
 
     deckOfCards: {
-      cost: 85_000,
+      cost: 30_000,
     },
 
     book: {
-      cost: 100_000,
+      cost: 60_000,
       unlockDelayAfterFirstSnowSeconds: 420,
     },
 
@@ -528,7 +529,8 @@ export const GAME_BALANCE = {
     },
 
     grillSausages: {
-      cost: 650_000,
+      cost: 300_000,
+      requiredCampfireLevel: 6,
       campfireMultiplier: 2,
     },
 
@@ -545,15 +547,15 @@ export const GAME_BALANCE = {
       largeFireplaceMaxLevel: 10,
 
       kosPerSecondByLevel: [
-        1, 1, 1, 1, 1, 1, 2, 2, 2, 3,
+        1, 1, 2, 2, 3, 4, 5, 6, 7, 8,
 
-        3, 4, 5, 6, 7, 8, 10, 12, 15, 18,
+        12, 14, 17, 21, 27, 34, 45, 60, 85, 115,
       ],
 
       levelCosts: [
-        15, 25, 45, 80, 130, 210, 340, 550, 900, 1500,
+        15, 28, 55, 95, 155, 250, 400, 650, 1050, 1700,
 
-        3500, 5000, 7200, 10500, 15500, 23000, 34000, 50000, 75000, 110000,
+        3_000, 4_500, 7_500, 12_000, 18_000, 24_000, 32_000, 45_000, 65_000, 90_000,
       ],
     },
 
@@ -575,16 +577,16 @@ export const GAME_BALANCE = {
     },
 
     candle: {
-      kosPerSecondPerLevel: 3,
-      windowCandlesKosPerSecondByLevel: [6, 7, 8, 9, 10, 12, 14, 16, 18, 22],
+      kosPerSecondByLevel: [3, 3, 4, 4, 5, 6, 7, 8, 9, 10],
+      windowCandlesKosPerSecondByLevel: [8, 11, 14, 18, 23, 29, 36, 47, 62, 82],
 
       baseMaxLevel: 10,
       windowCandlesMaxLevel: 10,
 
       levelCosts: [
-        90, 250, 400, 800, 1000, 1500, 2800, 4000, 6000, 10000,
+        100, 220, 380, 650, 950, 1_350, 1_900, 2_700, 3_750, 5_000,
 
-        15000, 16000, 19000, 28000, 41000, 60000, 88000, 130000, 190000, 280000,
+        4_000, 6_000, 8_500, 13_000, 18_500, 25_000, 34_000, 47_000, 68_000, 95_000,
       ],
 
       windowCandlesNightBonusByLevel: [
@@ -606,21 +608,18 @@ export const GAME_BALANCE = {
       ],
 
       minSpawnDelaySecondsByLevel: [
-        240, 230, 220, 210, 200, 195, 190, 185, 180, 180,
+        100, 94, 88, 82, 76, 70, 66, 62, 58, 55,
       ],
 
       maxSpawnDelaySecondsByLevel: [
-        600, 570, 540, 510, 480, 465, 450, 440, 430, 420,
+        165, 155, 145, 135, 125, 115, 106, 98, 90, 85,
       ],
 
-      appearanceDelayMinSeconds: 5,
-      appearanceDelayMaxSeconds: 10,
-
-      visibleSeconds: 15,
+      visibleSeconds: 20,
 
       directKosReward: 500,
 
-      kosPerSecondBonusDurationSeconds: 15,
+      kosPerSecondBonusDurationSeconds: 30,
 
       kosPerSecondBonusByLevel: [
         1, 1.15, 1.3, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3,
@@ -630,10 +629,8 @@ export const GAME_BALANCE = {
         1, 1.15, 1.3, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3,
       ],
 
-      helperFrenzyActualMultiplierByHelperLevel: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-
-      helperFrenzyVisualExtraClicksByHelperLevel: [
-        1, 2, 3, 4, 5, 6, 7, 8, 10, 12,
+      helperVisualClicksMultiplierByWaffleLevel: [
+        1.35, 1.55, 1.8, 2.05, 2.35, 2.7, 3.1, 3.55, 4.1, 4.8,
       ],
 
       xMinPercent: 28,
@@ -643,17 +640,17 @@ export const GAME_BALANCE = {
     },
     boardGames: {
       levelCosts: [
-        12_000, 16_000, 22_000, 30_000, 50_000, 75_000, 110_000, 165_000,
-        240_000, 350_000,
+        9_000, 16_000, 27_000, 44_000, 70_000, 110_000, 165_000, 240_000,
+        350_000, 500_000,
       ],
-      kosPerSecondByLevel: [12, 14, 18, 24, 32, 45, 60, 80, 110, 150],
+      kosPerSecondByLevel: [100, 100, 130, 175, 230, 310, 410, 530, 675, 850],
     },
     bookcase: {
       levelCosts: [
-        15_000, 20_000, 28_000, 38_000, 52_000, 75_000, 105_000, 150_000,
-        210_000, 300_000,
+        15_000, 23_000, 34_000, 50_000, 78_000, 125_000, 190_000, 275_000,
+        390_000, 550_000,
       ],
-      kosPerSecondByLevel: [30, 36, 44, 55, 68, 84, 105, 130, 160, 200],
+      kosPerSecondByLevel: [70, 90, 110, 135, 170, 225, 300, 370, 470, 560],
       nightMultiplier: 1.5,
     },
     breakfast: {
@@ -661,10 +658,10 @@ export const GAME_BALANCE = {
         12_000, 16_000, 20_000, 28_000, 36_000, 60_000, 85_000, 115_000,
         160_000, 220_000,
       ],
-      kosPerSecondByLevel: [21, 28, 35, 49, 63, 84, 105, 133, 175, 224],
+      kosPerSecondByLevel: [14, 19, 23, 28, 35, 42, 54, 65, 82, 105],
       morningKosByLevel: [
-        2_700, 3_600, 4_500, 6_300, 8_100, 10_800, 13_500, 17_100, 22_500,
-        28_800,
+        8_400, 11_100, 14_100, 16_800, 21_000, 25_200, 32_100, 39_300, 48_900,
+        63_000,
       ],
       rewardDisplayDurationMs: 13_000,
       rewardFadeOutDurationMs: 700,
@@ -672,7 +669,7 @@ export const GAME_BALANCE = {
     campfire: {
       levelCosts: [
         18_000, 24_000, 30_000, 36_000, 45_000, 70_000, 100_000, 145_000,
-        200_000, 280_000,
+        200_000, 200_000,
       ],
       kosPerSecondByLevel: [42, 56, 70, 84, 105, 126, 161, 196, 245, 315],
     },
